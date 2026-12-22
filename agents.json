@@ -1,0 +1,243 @@
+{
+    "$schemaNote": "Public agent-network manifest for this PawMatch demo. It describes browser-local agents; it is not a claim of certification by any external registry.",
+    "agents": [
+        {
+            "capabilities": [
+                "route-to-match",
+                "route-to-sponsor",
+                "explain-network",
+                "explain-honesty-limits"
+            ],
+            "description": "Understands a short request in English or Roman Urdu and routes the person to the Match Agent or Sponsor Agent, or explains the network.",
+            "handoffTo": [
+                "match",
+                "sponsor"
+            ],
+            "id": "guide",
+            "inputs": [
+                {
+                    "example": "Mujhe apartment ke liye billi chahiye",
+                    "name": "message",
+                    "required": true,
+                    "type": "string"
+                }
+            ],
+            "name": "Guide Agent",
+            "outputs": [
+                {
+                    "enum": [
+                        "guide",
+                        "match",
+                        "sponsor"
+                    ],
+                    "name": "route",
+                    "type": "string"
+                },
+                {
+                    "name": "reply",
+                    "type": "string"
+                },
+                {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "name": "confidence",
+                    "type": "number"
+                }
+            ],
+            "role": "router"
+        },
+        {
+            "capabilities": [
+                "score-six-sample-pets",
+                "rank-top-three",
+                "explain-match-reasons",
+                "explain-match-warnings"
+            ],
+            "description": "Scores six sample rescue pets from six household inputs and returns the top three with plain-language reasons and warnings.",
+            "handoffTo": [
+                "sponsor",
+                "guide"
+            ],
+            "id": "match",
+            "inputs": [
+                {
+                    "labels": [
+                        "apartment",
+                        "house",
+                        "house+yard"
+                    ],
+                    "maximum": 2,
+                    "minimum": 0,
+                    "name": "home",
+                    "required": true,
+                    "type": "integer"
+                },
+                {
+                    "labels": [
+                        "calm",
+                        "moderate",
+                        "very active"
+                    ],
+                    "maximum": 2,
+                    "minimum": 0,
+                    "name": "activity",
+                    "required": true,
+                    "type": "integer"
+                },
+                {
+                    "labels": [
+                        "none",
+                        "older kids",
+                        "young kids"
+                    ],
+                    "maximum": 2,
+                    "minimum": 0,
+                    "name": "kids",
+                    "required": true,
+                    "type": "integer"
+                },
+                {
+                    "labels": [
+                        "first pet",
+                        "some experience",
+                        "experienced"
+                    ],
+                    "maximum": 2,
+                    "minimum": 0,
+                    "name": "experience",
+                    "required": true,
+                    "type": "integer"
+                },
+                {
+                    "maximum": 16,
+                    "minimum": 0,
+                    "name": "hoursPerDay",
+                    "required": true,
+                    "type": "number"
+                },
+                {
+                    "maximum": 2000,
+                    "minimum": 0,
+                    "name": "budgetRMPerMonth",
+                    "required": true,
+                    "type": "number"
+                }
+            ],
+            "name": "Match Agent",
+            "outputs": [
+                {
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "name": "topThree",
+                    "type": "array"
+                },
+                {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "name": "compatibilityPercent",
+                    "type": "number"
+                },
+                {
+                    "items": "string",
+                    "name": "reasons",
+                    "type": "array"
+                },
+                {
+                    "items": "string",
+                    "name": "warnings",
+                    "type": "array"
+                }
+            ],
+            "pets": [
+                "milo",
+                "bella",
+                "kopi",
+                "raja",
+                "siti",
+                "ahboy"
+            ],
+            "role": "pet-compatibility"
+        },
+        {
+            "capabilities": [
+                "check-60-percent-threshold",
+                "explain-simulated-meal-eligibility",
+                "refuse-real-payment-or-claim"
+            ],
+            "description": "Checks whether a match score reaches the 60 percent threshold and explains simulated sponsor-meal eligibility. It never takes payment or creates a real claim.",
+            "handoffTo": [
+                "match",
+                "guide"
+            ],
+            "id": "sponsor",
+            "inputs": [
+                {
+                    "example": "milo",
+                    "name": "petId",
+                    "required": true,
+                    "type": "string"
+                },
+                {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "name": "compatibilityPercent",
+                    "required": true,
+                    "type": "number"
+                }
+            ],
+            "name": "Sponsor Agent",
+            "outputs": [
+                {
+                    "name": "eligible",
+                    "type": "boolean"
+                },
+                {
+                    "const": 60,
+                    "name": "thresholdPercent",
+                    "type": "number"
+                },
+                {
+                    "name": "simulatedMealRM",
+                    "type": "number"
+                },
+                {
+                    "const": true,
+                    "name": "simulated",
+                    "type": "boolean"
+                },
+                {
+                    "name": "reply",
+                    "type": "string"
+                }
+            ],
+            "role": "simulated-eligibility"
+        }
+    ],
+    "manifestVersion": "1.0.0",
+    "network": {
+        "description": "Three cooperating browser-local agents that help a person find a compatible rescue pet and understand simulated sponsor-meal eligibility.",
+        "execution": {
+            "accountRequired": false,
+            "cardRequired": false,
+            "dataLeavesDevice": false,
+            "externalNetworkCalls": false,
+            "feeRequired": false,
+            "location": "browser",
+            "serverRequired": false
+        },
+        "homepage": "index.html",
+        "honesty": {
+            "petProfiles": "sample profiles",
+            "scoreMeaning": "compatibility estimate, not an adoption-success probability",
+            "sponsorMeal": "SIMULATED \u2014 no real sponsor, payment, meal, or claim exists in this demo"
+        },
+        "id": "pawmatch-agent-network",
+        "languages": [
+            "en",
+            "ur-Latn"
+        ],
+        "manifest": "agents.json",
+        "name": "PawMatch Agent Network",
+        "runtime": "runtime.js"
+    }
+}
