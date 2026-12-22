@@ -19,8 +19,8 @@ eq("manifest network id", manifest.network.id, "pawmatch-agent-network");
 eq("manifest agent count", manifest.agents.length, 3);
 eq("manifest agent ids", manifest.agents.map(a => a.id).join(","), "guide,match,sponsor");
 check("every agent has capabilities", manifest.agents.every(a => Array.isArray(a.capabilities) && a.capabilities.length >= 3));
-eq("match agent declares 6 inputs", manifest.agents[1].inputs.length, 6);
-eq("match input names", manifest.agents[1].inputs.map(i => i.name).join(","), "home,activity,kids,experience,hoursPerDay,budgetRMPerMonth");
+eq("match agent declares 8 inputs", manifest.agents[1].inputs.length, 8);
+eq("match input names", manifest.agents[1].inputs.map(i => i.name).join(","), "home,activity,kids,experience,hoursPerDay,budgetRMPerMonth,preferredKind,aloneHoursPerDay");
 eq("sponsor threshold const is 60", manifest.agents[2].outputs.find(o => o.name === "thresholdPercent").const, 60);
 check("execution: no server/account/fee/card/network",
   ["serverRequired","accountRequired","feeRequired","cardRequired","externalNetworkCalls","dataLeavesDevice"]
@@ -32,13 +32,13 @@ check("runtime capabilities match agents.json",
   A.MANIFEST.agents.every((a, i) => a.capabilities.join(",") === manifest.agents[i].capabilities.join(",")));
 
 // --- pets & matching ---
-eq("pet count", A.PETS.length, 6);
+eq("pet count", A.PETS.length, 12);
 check("required pets present (Bella/Raja/Kopi/Milo)",
   ["bella","raja","kopi","milo"].every(id => A.PETS.some(p => p.id === id)));
 
-const apartment = { home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150 };
-const yard = { home: 2, activity: 2, kids: 1, experience: 2, hoursPerDay: 5, budgetRMPerMonth: 250 };
-const weak = { home: 0, activity: 2, kids: 2, experience: 0, hoursPerDay: 0.5, budgetRMPerMonth: 30 };
+const apartment = { home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150, preferredKind: 0, aloneHoursPerDay: 4 };
+const yard = { home: 2, activity: 2, kids: 1, experience: 2, hoursPerDay: 5, budgetRMPerMonth: 250, preferredKind: 0, aloneHoursPerDay: 3 };
+const weak = { home: 0, activity: 2, kids: 2, experience: 0, hoursPerDay: 0.5, budgetRMPerMonth: 30, preferredKind: 0, aloneHoursPerDay: 10 };
 
 const topA = A.matchPets(apartment);
 eq("match returns exactly top-3", topA.length, 3);
@@ -46,17 +46,17 @@ eq("apartment preset #1 is Milo", topA[0].name, "Milo");
 eq("apartment preset #1 score", topA[0].compatibilityPercent, 86.2);
 check("top-3 sorted descending", topA[0].compatibilityPercent >= topA[1].compatibilityPercent && topA[1].compatibilityPercent >= topA[2].compatibilityPercent);
 check("every top-3 pet has >=1 reason", topA.every(p => p.reasons.length >= 1));
-check("reasons+warnings cover all 6 inputs", topA.every(p => p.reasons.length + p.warnings.length === 6));
-check("all 6 scores within 0-100", A.matchPets(apartment, 6).every(p => p.compatibilityPercent >= 0 && p.compatibilityPercent <= 100));
+check("reasons+warnings cover all 8 inputs", topA.every(p => p.reasons.length + p.warnings.length === 8));
+check("all 12 scores within 0-100", A.matchPets(apartment, 12).every(p => p.compatibilityPercent >= 0 && p.compatibilityPercent <= 100));
 
 const topY = A.matchPets(yard);
 eq("yard preset #1 is Bella", topY[0].name, "Bella");
 eq("yard preset #1 score", topY[0].compatibilityPercent, 86.2);
 check("yard top-2 both >=60 (Bella, Raja)", topY[0].compatibilityPercent >= 60 && topY[1].name === "Raja" && topY[1].compatibilityPercent >= 60);
 
-const topW = A.matchPets(weak, 6);
-check("weak preset: all 6 pets below 60", topW.every(p => p.compatibilityPercent < 60));
-eq("weak preset best score", topW[0].compatibilityPercent, 26.5);
+const topW = A.matchPets(weak, 12);
+check("weak preset: all 12 pets below 60", topW.every(p => p.compatibilityPercent < 60));
+eq("weak preset best score", topW[0].compatibilityPercent, 26.7);
 
 // --- sponsor (SIMULATED) ---
 const s60 = A.sponsorEligibility("milo", 60);
@@ -91,7 +91,7 @@ check("aliases act/exp/hrs/bud accepted", A.clampInputs({ act: 2, exp: 1, hrs: 4
 check("html loads runtime.js", html.includes('<script src="runtime.js">'));
 check("html links agents.json", html.includes('href="agents.json"'));
 check("html shows big SIMULATED banner", (html.match(/SIMULATED/g) || []).length >= 5 && html.includes('class="simulated"'));
-["home","activity","kids","experience","hoursPerDay","budgetRMPerMonth"].forEach(id =>
+["home","activity","kids","experience","hoursPerDay","budgetRMPerMonth","preferredKind","aloneHoursPerDay"].forEach(id =>
   check("html has input #" + id, html.includes('id="' + id + '"')));
 ["hero","agents","chat","match","sponsor","manifest"].forEach(s =>
   check("html screenshot section: " + s, html.includes('data-screenshot="' + s + '"')));
@@ -99,6 +99,53 @@ check("html screenshot query states present", ["shot", "match", "sponsor", "weak
 check("html has no external http(s) resources", !/(src|href)="https?:\/\//.test(html));
 check("runtime makes no network calls", !/fetch\(|XMLHttpRequest|WebSocket/.test(runtimeSrc));
 check("html says no server/fee/card", /koi server, account, fee ya card nahi/.test(html));
+
+
+// --- v1.1.0: 12 pets, 8 inputs, breakdown, speed, accessibility ---
+check("new pets present (Luna/Rocky/Mimi/Bruno/Zara/Tommy)",
+  ["luna","rocky","mimi","bruno","zara","tommy"].every(id => A.PETS.some(p => p.id === id)));
+check("manifest lists 12 pets", manifest.agents[1].pets.length === 12);
+check("pet ids unique", new Set(A.PETS.map(p => p.id)).size === 12);
+check("every pet has alone tolerance", A.PETS.every(p => p.aloneTol > 0));
+const catOnly = A.matchPets(Object.assign({}, apartment, { preferredKind: 1 }), 12);
+check("cat preference: top-3 all cats", catOnly.slice(0, 3).every(p => p.kind === "Cat"));
+check("cat preference penalises dogs", catOnly.find(p => p.petId === "tommy").compatibilityPercent <
+  A.matchPets(apartment, 12).find(p => p.petId === "tommy").compatibilityPercent);
+const dogOnly = A.matchPets(Object.assign({}, yard, { preferredKind: 2 }), 12);
+check("dog preference: top-3 all dogs", dogOnly.slice(0, 3).every(p => p.kind === "Dog"));
+check("alone time hurts low-tolerance pet (Raja)",
+  A.scorePet(A.PETS.find(p => p.id === "raja"), Object.assign({}, yard, { aloneHoursPerDay: 10 })).compatibilityPercent <
+  A.scorePet(A.PETS.find(p => p.id === "raja"), yard).compatibilityPercent);
+check("breakdown has 8 entries", topA.every(p => p.breakdown.length === 8));
+check("breakdown scores 0-100 with status", topA.every(p => p.breakdown.every(b =>
+  b.scorePercent >= 0 && b.scorePercent <= 100 && ["good","partial","weak"].includes(b.status))));
+eq("Milo apartment checks passed", topA[0].checksPassed, 8);
+eq("Milo apartment band", topA[0].band, "strong");
+check("summary mentions checks", /8 of 8 checks pass/.test(topA[0].summary));
+check("reasons carry numbers (RM budget)", topA[0].reasons.some(r => /RM70\/month fits your RM150/.test(r)));
+check("warnings carry numbers (weak preset)", topW[0].warnings.some(w => /RM\d+/.test(w)));
+eq("sponsor gap at 43%", A.sponsorEligibility("kopi", 43).gapPercent, 17);
+eq("sponsor gap at 86.2%", A.sponsorEligibility("bella", 86.2).gapPercent, 0);
+check("sponsor reply states gap", /17\.0 points below/.test(A.sponsorEligibility("kopi", 43).reply));
+eq("guide routes alone question to match", A.guideRoute("Pet akela kitni dair reh sakta hai?").route, "match");
+eq("guide routes new pet name to match", A.guideRoute("Rocky kaisa hai?").route, "match");
+eq("clamp preferredKind to 2", A.clampInputs({ preferredKind: 9 }).preferredKind, 2);
+eq("clamp aloneHours to 16", A.clampInputs({ aloneHoursPerDay: 99 }).aloneHoursPerDay, 16);
+check("old 6-input call still works (defaults)", A.matchPets({ home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150 })[0].name === "Milo");
+check("html skip link", html.includes('class="skip"'));
+check("html progressbar role", html.includes('role="progressbar"'));
+check("html numeric inputmode", (html.match(/inputmode=/g) || []).length >= 3);
+check("html reduced-motion support", html.includes("prefers-reduced-motion"));
+check("html dark-mode support", html.includes("prefers-color-scheme:dark"));
+check("html 48px tap targets", html.includes("min-height:48px"));
+check("html lists 12 sample pets", html.includes("Luna, Rocky, Mimi, Bruno, Zara, Tommy"));
+check("html cat preset", html.includes('data-preset="cat"'));
+const t0 = Date.now();
+for (let i = 0; i < 5000; i++) A.matchPets(apartment);
+const matchMs = Date.now() - t0;
+check("speed: 5000 matches (12 pets) under 500ms (took " + matchMs + "ms)", matchMs < 500);
+const totalBytes = ["index.html","runtime.js","agents.json"].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
+check("page weight under 45KB (is " + totalBytes + " bytes)", totalBytes < 45000);
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);

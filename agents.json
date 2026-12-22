@@ -48,12 +48,13 @@
         },
         {
             "capabilities": [
-                "score-six-sample-pets",
+                "score-twelve-sample-pets",
                 "rank-top-three",
                 "explain-match-reasons",
-                "explain-match-warnings"
+                "explain-match-warnings",
+                "per-input-breakdown"
             ],
-            "description": "Scores six sample rescue pets from six household inputs and returns the top three with plain-language reasons and warnings.",
+            "description": "Scores twelve sample rescue pets from eight household inputs and returns the top three with plain-language reasons, warnings, and a per-input breakdown.",
             "handoffTo": [
                 "sponsor",
                 "guide"
@@ -121,6 +122,25 @@
                     "name": "budgetRMPerMonth",
                     "required": true,
                     "type": "number"
+                },
+                {
+                    "labels": [
+                        "either",
+                        "cat",
+                        "dog"
+                    ],
+                    "maximum": 2,
+                    "minimum": 0,
+                    "name": "preferredKind",
+                    "required": false,
+                    "type": "integer"
+                },
+                {
+                    "maximum": 16,
+                    "minimum": 0,
+                    "name": "aloneHoursPerDay",
+                    "required": false,
+                    "type": "number"
                 }
             ],
             "name": "Match Agent",
@@ -146,6 +166,25 @@
                     "items": "string",
                     "name": "warnings",
                     "type": "array"
+                },
+                {
+                    "items": "object",
+                    "name": "breakdown",
+                    "type": "array"
+                },
+                {
+                    "name": "summary",
+                    "type": "string"
+                },
+                {
+                    "enum": [
+                        "strong",
+                        "good",
+                        "borderline",
+                        "weak"
+                    ],
+                    "name": "band",
+                    "type": "string"
                 }
             ],
             "pets": [
@@ -154,7 +193,13 @@
                 "kopi",
                 "raja",
                 "siti",
-                "ahboy"
+                "ahboy",
+                "luna",
+                "rocky",
+                "mimi",
+                "bruno",
+                "zara",
+                "tommy"
             ],
             "role": "pet-compatibility"
         },
@@ -208,14 +253,20 @@
                 {
                     "name": "reply",
                     "type": "string"
+                },
+                {
+                    "maximum": 60,
+                    "minimum": 0,
+                    "name": "gapPercent",
+                    "type": "number"
                 }
             ],
             "role": "simulated-eligibility"
         }
     ],
-    "manifestVersion": "1.0.0",
+    "manifestVersion": "1.1.0",
     "network": {
-        "description": "Three cooperating browser-local agents that help a person find a compatible rescue pet and understand simulated sponsor-meal eligibility.",
+        "description": "Three cooperating browser-local agents that help a person find a compatible rescue pet from twelve sample profiles and understand simulated sponsor-meal eligibility.",
         "execution": {
             "accountRequired": false,
             "cardRequired": false,
