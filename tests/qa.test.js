@@ -145,7 +145,14 @@ for (let i = 0; i < 5000; i++) A.matchPets(apartment);
 const matchMs = Date.now() - t0;
 check("speed: 5000 matches (12 pets) under 500ms (took " + matchMs + "ms)", matchMs < 500);
 const totalBytes = ["index.html","runtime.js","agents.json"].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-check("page weight under 45KB (is " + totalBytes + " bytes)", totalBytes < 45000);
+check("page weight under 48KB (is " + totalBytes + " bytes)", totalBytes < 48000);
+
+// --- Kami audit 23 Dec 2026: data-save + multi-device share ---
+check("persistence: inputs saved to localStorage", /localStorage\.setItem\(SAVE_KEY/.test(html));
+check("persistence: saved inputs restored on load", /restoreInputs\(\); runMatch/.test(html));
+check("persistence: clear saved data button", /clearBtn/.test(html) && /localStorage\.removeItem\(SAVE_KEY\)/.test(html));
+check("multi-device: share link encodes inputs in hash", /#m=/.test(html) && /location\.hash\.match/.test(html));
+check("honesty: saved-on-device note shown to user", /is device par save/.test(html));
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);

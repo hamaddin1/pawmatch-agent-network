@@ -98,6 +98,8 @@
         <div><label for="aloneHoursPerDay">8. Hours/day pet is alone</label><input id="aloneHoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="4"></div>
       </div>
       <p><button type="submit">Top-3 matches dikhayen</button></p>
+      <p class="row"><button type="button" class="ghost" id="shareBtn">Share link copy karein (doosray phone par wahi match)</button><button type="button" class="ghost" id="clearBtn">Saved data clear karein</button></p>
+      <p class="muted" id="savedNote" aria-live="polite">Aap ke inputs is device par save hotay hain — page band karke dobara kholen to wahi match wapas aayega. Share link se doosra phone bhi wahi match dekh sakta hai. Koi server/account nahi.</p>
     </form>
     <div id="matchResults" class="grid" aria-live="polite"></div>
   </section>
@@ -201,7 +203,7 @@
   function applyPreset(name) {
     var p = presets[name]; if (!p) return;
     inputIds.forEach(function (id) { document.getElementById(id).value = p[id]; });
-    runMatch();
+    runMatch(); saveInputs();
   }
   function breakdownHtml(p) {
     return '<ul class="breakdown" aria-label="Per-input breakdown for ' + esc(p.name) + '">' + p.breakdown.map(function (b) {
@@ -231,7 +233,31 @@
     });
     return top;
   }
-  document.getElementById("matchForm").addEventListener("submit", function (e) { e.preventDefault(); runMatch(); });
+  var SAVE_KEY = "pawmatch_agent_saved_v1";
+  function saveInputs() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(readInputs())); } catch (e) {} }
+  function restoreInputs() {
+    var fromHash = null;
+    try { var m = location.hash.match(/m=([0-9.,-]+)/); if (m) { var v = m[1].split(",").map(Number); if (v.length === inputIds.length && v.every(isFinite)) fromHash = v; } } catch (e) {}
+    if (fromHash) { inputIds.forEach(function (id, i) { document.getElementById(id).value = fromHash[i]; }); return true; }
+    try { var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (saved) { inputIds.forEach(function (id) { if (isFinite(+saved[id])) document.getElementById(id).value = saved[id]; }); return true; } } catch (e) {}
+    return false;
+  }
+  document.getElementById("matchForm").addEventListener("submit", function (e) { e.preventDefault(); runMatch(); saveInputs(); });
+  inputIds.forEach(function (id) { document.getElementById(id).addEventListener("change", saveInputs); });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    document.getElementById("savedNote").textContent = "Saved data clear ho gaya. Naye inputs phir se is device par save honge.";
+  });
+  document.getElementById("shareBtn").addEventListener("click", function () {
+    saveInputs();
+    var vals = inputIds.map(function (id) { return document.getElementById(id).value; }).join(",");
+    var url = location.origin + location.pathname + "#m=" + vals;
+    var note = document.getElementById("savedNote");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { note.textContent = "Share link copy ho gaya — doosray phone par kholen to wahi match dikhega: " + url; },
+        function () { note.textContent = "Share link: " + url; });
+    } else { note.textContent = "Share link: " + url; }
+  });
   document.querySelectorAll("[data-preset]").forEach(function (b) { b.addEventListener("click", function () { applyPreset(b.dataset.preset); }); });
 
   function runSponsor() {
@@ -251,7 +277,7 @@
   else if (shot === "cat") { applyPreset("cat"); document.getElementById("match").scrollIntoView(); }
   else if (shot === "weak") { applyPreset("weak"); document.getElementById("match").scrollIntoView(); }
   else if (shot === "sponsor") { applyPreset("apartment"); runSponsor(); document.getElementById("sponsor").scrollIntoView(); }
-  else { runMatch(); runSponsor(); setActive("guide"); }
+  else { restoreInputs(); runMatch(); runSponsor(); setActive("guide"); }
 })();
 </script>
 </body>
