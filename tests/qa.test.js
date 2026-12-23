@@ -149,7 +149,7 @@ check("page weight under 70KB incl. 2-language dictionary (is " + totalBytes + "
 
 // --- Kami audit 23 Dec 2026: data-save + multi-device share ---
 check("persistence: inputs saved to localStorage", /localStorage\.setItem\(SAVE_KEY/.test(html));
-check("persistence: saved inputs restored on load", /restoreInputs\(\);\s*applyLang/.test(html) && /runMatch\(\); runSponsor\(\); resetChat\(\);/.test(html));
+check("persistence: saved inputs restored on load", /restoreInputs\(\);\s*applyLang/.test(html) && /runMatch\(\); runSponsor\(\); renderChat\(\);/.test(html));
 check("persistence: clear saved data button", /clearBtn/.test(html) && /localStorage\.removeItem\(SAVE_KEY\)/.test(html));
 check("multi-device: share link encodes inputs in hash", /#m=/.test(html) && /location\.hash\.match/.test(html));
 check("honesty: saved-on-device note shown to user", /is device par save/.test(html));
@@ -211,6 +211,84 @@ check("lang: static default UI is English (no mixed headings)",
 check("lang: ur dictionary covers headings/buttons/sponsor",
   html.includes("1 · Teen agents") && html.includes("Top-3 matches dikhayen") &&
   html.includes("Eligibility check karein (SIMULATED)") && html.includes("Share link copy karein"));
+
+
+// --- Chat save 23 Dec 2026: device-only persistence, clear, XSS-safe ---
+check("chat: history saved to localStorage under own key",
+  /CHAT_KEY = "pawmatch_agent_chat_v1"/.test(html) && /localStorage\.setItem\(CHAT_KEY/.test(html));
+check("chat: history restored on load (renderChat in applyLang/init path)",
+  /var chatHistory = loadChat\(\);/.test(html) && /runMatch\(\); runSponsor\(\); renderChat\(\);/.test(html));
+check("chat: language switch re-renders history, never wipes it",
+  /function renderChat\(\)/.test(html) && !/resetChat/.test(html) &&
+  /chatHistory\.forEach\(renderMsg\)/.test(html));
+check("chat: welcome only when history empty (no duplicate welcome)",
+  /if \(chatHistory\.length\) \{ chatHistory\.forEach\(renderMsg\); \}/.test(html) &&
+  /else \{ renderMsg\(\{ who: "🧭 Guide Agent", text: t\(\)\.welcome/.test(html));
+check("chat: Clear chat button both languages",
+  html.includes('id="clearChatBtn"') && html.includes('clearChat: "Clear chat"') &&
+  html.includes('clearChat: "Chat clear karein"'));
+check("chat: clear removes only chat key, inputs/language untouched",
+  /clearChatBtn"[\s\S]{0,200}localStorage\.removeItem\(CHAT_KEY\)/.test(html) &&
+  !/clearChatBtn"[\s\S]{0,300}removeItem\(SAVE_KEY\)/.test(html) &&
+  !/clearChatBtn"[\s\S]{0,300}removeItem\(LANG_KEY\)/.test(html));
+check("chat: device-only note both languages",
+  html.includes("Chat is saved only on this device (last 50 messages)") &&
+  html.includes("Chat sirf is device par save hoti hai (aakhri 50 messages)"));
+check("chat: size limits (50 messages, 1000 chars, input maxlength)",
+  /CHAT_LIMIT = 50/.test(html) && /CHAT_TEXT_MAX = 1000/.test(html) &&
+  html.includes('id="chatInput" maxlength="1000"') &&
+  /chatHistory = chatHistory\.slice\(-CHAT_LIMIT\)/.test(html));
+check("chat: storage failure guarded (quota retry then quiet, no crash)",
+  /catch \(e\) \{[\s\S]{0,400}slice\(-Math\.ceil\(CHAT_LIMIT \/ 2\)\)[\s\S]{0,200}catch \(e2\) \{\}/.test(html) &&
+  /function loadChat\(\) \{\s*try \{/.test(html));
+check("chat: XSS-safe rendering (esc on who+text, cls whitelist)",
+  /div\.innerHTML = "<b>" \+ esc\(m\.who\) \+ "<\/b>" \+ esc\(m\.text\)/.test(html) &&
+  /cls: m\.cls === "user" \? "user" : "agent"/.test(html));
+
+// Functional: run the real load/clean/save code against a stub store.
+(function () {
+  const block = html.slice(html.indexOf("function cleanChatEntry"), html.indexOf("function renderMsg"));
+  const store = new Map();
+  let failSet = false;
+  const localStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { if (failSet) throw new Error("quota"); store.set(k, String(v)); },
+    removeItem: k => store.delete(k)
+  };
+  const CHAT_KEY = "pawmatch_agent_chat_v1", CHAT_LIMIT = 50, CHAT_TEXT_MAX = 1000;
+  const api = new Function("localStorage", "CHAT_KEY", "CHAT_LIMIT", "CHAT_TEXT_MAX",
+    block + "\nreturn { cleanChatEntry, loadChat, saveChat, get history() { return chatHistory; }, set history(v) { chatHistory = v; } };")
+    (localStorage, CHAT_KEY, CHAT_LIMIT, CHAT_TEXT_MAX);
+
+  store.set(CHAT_KEY, JSON.stringify([
+    { who: "You", text: "<img src=x onerror=alert(1)>", cls: "user" },
+    { who: "🧭 Guide Agent", text: "Hello", cls: "agent" },
+    { who: 42, text: "bad" }, null, "junk",
+    { who: "x".repeat(200), text: "y".repeat(5000), cls: "evil-class" }
+  ]));
+  const loaded = api.loadChat();
+  eq("chat fn: invalid stored entries dropped", loaded.length, 3);
+  check("chat fn: stored HTML kept as inert text for esc() rendering",
+    loaded[0].text === "<img src=x onerror=alert(1)>");
+  eq("chat fn: bogus cls coerced to agent", loaded[2].cls, "agent");
+  check("chat fn: who/text capped on restore", loaded[2].who.length === 80 && loaded[2].text.length === 1000);
+
+  store.set(CHAT_KEY, JSON.stringify(Array.from({ length: 80 }, (_, i) => ({ who: "You", text: "m" + i, cls: "user" }))));
+  const capped = api.loadChat();
+  check("chat fn: restore keeps only last 50", capped.length === 50 && capped[0].text === "m30" && capped[49].text === "m79");
+
+  store.set(CHAT_KEY, "{not json");
+  eq("chat fn: corrupt store loads as empty, no crash", api.loadChat().length, 0);
+  store.set(CHAT_KEY, JSON.stringify({ not: "array" }));
+  eq("chat fn: non-array store loads as empty", api.loadChat().length, 0);
+
+  api.history = capped; api.saveChat();
+  eq("chat fn: save round-trips 50 messages", JSON.parse(store.get(CHAT_KEY)).length, 50);
+  failSet = true;
+  let threw = false;
+  try { api.saveChat(); } catch (e) { threw = true; }
+  check("chat fn: storage quota failure does not throw", !threw && api.history.length === 25);
+})();
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);

@@ -79,9 +79,10 @@
       <button type="button" class="ghost quick" data-i18n="quick4">Hello, what is this network?</button>
     </p>
     <div id="chatLog" aria-live="polite" aria-label="Agent conversation" data-i18n-aria="chatLogLabel"></div>
+    <p class="row"><span class="muted" id="chatNote" data-i18n="chatNote">Chat is saved only on this device (last 50 messages) — no server or account. Older messages stay in the language they were written in.</span><button type="button" class="ghost" id="clearChatBtn" data-i18n="clearChat">Clear chat</button></p>
     <form id="chatForm" class="row">
       <label class="muted" for="chatInput" style="flex-basis:100%" data-i18n="chatLabel">Message for the Guide Agent</label>
-      <input id="chatInput" autocomplete="off" enterkeyhint="send" placeholder="e.g. I need a gentle pet for a home with kids" data-i18n-ph="chatPh">
+      <input id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="e.g. I need a gentle pet for a home with kids" data-i18n-ph="chatPh">
       <button type="submit" data-i18n="send">Send</button>
     </form>
   </section>
@@ -163,6 +164,8 @@
       quick4: "Hello, what is this network?",
       chatLogLabel: "Agent conversation", chatLabel: "Message for the Guide Agent",
       chatPh: "e.g. I need a gentle pet for a home with kids", send: "Send",
+      chatNote: "Chat is saved only on this device (last 50 messages) — no server or account. Older messages stay in the language they were written in.",
+      clearChat: "Clear chat",
       matchH: "3 · Match Agent — 8 inputs, 12 pets, top 3",
       matchIntro: "Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. The % is a compatibility estimate, not the probability of a successful adoption.",
       presetApartment: "Preset: calm apartment", presetYard: "Preset: active house + yard",
@@ -218,6 +221,8 @@
       quick4: "Hello, ye network kya hai?",
       chatLogLabel: "Agent se guftagu", chatLabel: "Guide Agent ke liye message",
       chatPh: "maslan: Bachon ke saath gentle pet chahiye", send: "Bhejen",
+      chatNote: "Chat sirf is device par save hoti hai (aakhri 50 messages) — koi server/account nahi. Purane messages usi zaban mein rehte hain jis mein likhe gaye thay.",
+      clearChat: "Chat clear karein",
       matchH: "3 · Match Agent — 8 inputs, 12 pets, top-3",
       matchIntro: "Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. % compatibility ka andaza hai, adoption kamyabi ki probability nahi.",
       presetApartment: "Preset: pur-sukoon apartment", presetYard: "Preset: sargarm ghar + yard",
@@ -261,6 +266,9 @@
   };
   var SAVE_KEY = "pawmatch_agent_saved_v1";
   var LANG_KEY = "pawmatch_agent_lang_v1";
+  var CHAT_KEY = "pawmatch_agent_chat_v1";
+  var CHAT_LIMIT = 50;      // keep only the last 50 messages on this device
+  var CHAT_TEXT_MAX = 1000; // per-message cap so storage cannot balloon
   var lang = "en";
   function t() { return T[lang]; }
   function blurb(id) { return id === "guide" ? t().blurbGuide : id === "match" ? t().blurbMatch : t().blurbSponsor; }
@@ -298,18 +306,62 @@
   function setActive(id) {
     document.querySelectorAll(".agent-card").forEach(function (el) { el.classList.toggle("active", el.dataset.agent === id); });
   }
-  function addMsg(who, text, cls) {
-    var div = document.createElement("div");
-    div.className = "msg " + cls;
-    div.innerHTML = "<b>" + esc(who) + "</b>" + esc(text);
-    document.getElementById("chatLog").appendChild(div);
-    div.scrollIntoView({ block: "nearest" });
+  // Chat history lives only in this device's localStorage — no server.
+  // Restored entries are re-validated and rendered through esc(), so a
+  // tampered store can never inject HTML or a bogus CSS class.
+  function cleanChatEntry(m) {
+    if (!m || typeof m.who !== "string" || typeof m.text !== "string") return null;
+    return { who: m.who.slice(0, 80), text: m.text.slice(0, CHAT_TEXT_MAX),
+             cls: m.cls === "user" ? "user" : "agent" };
   }
-  function resetChat() {
+  function loadChat() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
+      if (!Array.isArray(raw)) return [];
+      return raw.map(cleanChatEntry).filter(Boolean).slice(-CHAT_LIMIT);
+    } catch (e) { return []; }
+  }
+  var chatHistory = loadChat();
+  function saveChat() {
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(chatHistory.slice(-CHAT_LIMIT))); }
+    catch (e) {
+      // Storage full/blocked: drop the oldest half and retry once, then
+      // give up quietly — chat keeps working in memory, app never crashes.
+      try {
+        chatHistory = chatHistory.slice(-Math.ceil(CHAT_LIMIT / 2));
+        localStorage.setItem(CHAT_KEY, JSON.stringify(chatHistory));
+      } catch (e2) {}
+    }
+  }
+  function renderMsg(m) {
+    var div = document.createElement("div");
+    div.className = "msg " + (m.cls === "user" ? "user" : "agent");
+    div.innerHTML = "<b>" + esc(m.who) + "</b>" + esc(m.text);
+    document.getElementById("chatLog").appendChild(div);
+    return div;
+  }
+  function addMsg(who, text, cls) {
+    var m = cleanChatEntry({ who: who, text: text, cls: cls });
+    if (!m) return;
+    chatHistory.push(m);
+    if (chatHistory.length > CHAT_LIMIT) chatHistory = chatHistory.slice(-CHAT_LIMIT);
+    saveChat();
+    renderMsg(m).scrollIntoView({ block: "nearest" });
+  }
+  // Re-render without losing history: saved messages stay in the language
+  // they were written in; the welcome shows only when history is empty,
+  // so language switches and refreshes never duplicate it.
+  function renderChat() {
     document.getElementById("chatLog").innerHTML = "";
-    addMsg("🧭 Guide Agent", t().welcome, "agent");
+    if (chatHistory.length) { chatHistory.forEach(renderMsg); }
+    else { renderMsg({ who: "🧭 Guide Agent", text: t().welcome, cls: "agent" }); }
     setActive("guide");
   }
+  document.getElementById("clearChatBtn").addEventListener("click", function () {
+    chatHistory = [];
+    try { localStorage.removeItem(CHAT_KEY); } catch (e) {}
+    renderChat(); // inputs and language choice are untouched
+  });
   function sendToGuide(text) {
     if (!text.trim()) return;
     addMsg(t().you, text, "user");
@@ -426,7 +478,7 @@
     });
     document.getElementById("savedNote").textContent = t().savedNote;
     renderAgents(); renderCapTable(); renderSponsorPets();
-    runMatch(); runSponsor(); resetChat();
+    runMatch(); runSponsor(); renderChat();
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
   }
   document.querySelectorAll(".lang-switch button").forEach(function (b) {
