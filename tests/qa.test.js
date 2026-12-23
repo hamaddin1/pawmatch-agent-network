@@ -324,10 +324,10 @@ check("tabs: mobile 3 compact cards, badges hidden, big tap targets",
   /@media \(max-width:640px\)\{#agentCards\{gap:6px\}[\s\S]{0,220}\.agent-card \.badge,\.agent-card p\{display:none\}/.test(html));
 check("tabs: share link opens Match panel so result shows at once",
   /else if \(\/\[#&\]m=\/\.test\(location\.hash\)\) \{ openPanel\("match", \{ scroll: true \}\); \}/.test(html));
-check("tabs: shot states open their panel, default Guide",
+check("tabs: shot states open their panel, else saved panel restored",
   html.includes('else if (shot === "guide") { openPanel("guide"); }') &&
   html.includes('openPanel("sponsor", { scroll: true }); }') &&
-  /else \{ openPanel\("guide"\); \}/.test(html));
+  /else \{ openPanel\(savedPanel\(\)\); \}/.test(html));
 check("tabs: Guide routing and sponsor-check switch panels, not scroll to hidden",
   html.includes('openPanel("match", { scroll: true });') &&
   html.includes('else if (r.route === "sponsor") openPanel("sponsor", { scroll: true });') &&
@@ -401,7 +401,7 @@ const reportGuide = A.guideRoute("gentle dog chahiye, house, kids, budget 200", 
 eq("report: guide routes detailed dog request to match", reportGuide.route, "match");
 check("report: guide parses dog/house/kids/budget/calm from message",
   reportGuide.parsedInputs.preferredKind === 2 && reportGuide.parsedInputs.home === 1 &&
-  reportGuide.parsedInputs.kids === 1 && reportGuide.parsedInputs.budgetRMPerMonth === 200 &&
+  reportGuide.parsedInputs.kids === 2 && reportGuide.parsedInputs.budgetRMPerMonth === 200 &&
   reportGuide.parsedInputs.activity === 0 && reportGuide.detailsApplied === true);
 check("report: guide reply lists what was applied + unmentioned keep previous",
   /pet: dog/.test(reportGuide.reply) && /budget: RM200\/month/.test(reportGuide.reply) &&
@@ -561,6 +561,89 @@ check("budgetfix: own validation still rejects empty/RM0/negative/too-big",
   /String\(raw\)\.trim\(\) === "" \|\| !isFinite\(n\) \|\| n < lo \|\| n > hi/.test(html) &&
   /Number\(raw\) < 0 \|\| Number\(raw\) > 100/.test(html));
 
+
+
+// --- small leftover fixes: version, kids assumption, examples, panel
+//     persistence, distinct Talk buttons ---
+check("smallfix: UI badge v1.2 both languages + static, no v1.1 badge",
+  html.includes("browser-local demo · v1.2") && html.includes("browser ke andar demo · v1.2") &&
+  !html.includes("v1.1"));
+check("smallfix: manifest version 1.2.0 consistent agents.json + runtime",
+  manifest.manifestVersion === "1.2.0" && A.MANIFEST.manifestVersion === "1.2.0" &&
+  runtimeSrc.includes("browser runtime (v1.2.0)"));
+check("smallfix: generic kids -> conservative young kids + disclosure EN",
+  reportGuide.kidsAssumed === true && /kids: young kids/.test(reportGuide.reply) &&
+  /safely assumed 'young kids'/.test(reportGuide.reply) && /Older kids/.test(reportGuide.reply));
+const kidsUr = A.guideRoute("gentle dog chahiye, house, kids, budget 200", "ur");
+check("smallfix: generic kids disclosure Roman Urdu exactly once",
+  kidsUr.parsedInputs.kids === 2 && kidsUr.kidsAssumed === true &&
+  (kidsUr.reply.match(/ehtiyaat se 'chhotay bachay'/g) || []).length === 1 &&
+  /Baray bachay/.test(kidsUr.reply));
+check("smallfix: explicit young/older kids parse both languages, no assumption",
+  A.parseGuideDetails("young kids, dog").kids === 2 &&
+  A.parseGuideDetails("bachay chhotay hain, dog").kids === 2 &&
+  A.parseGuideDetails("chhotay bachay hain").kids === 2 &&
+  A.parseGuideDetails("older kids, dog").kids === 1 &&
+  A.parseGuideDetails("bachay baray hain").kids === 1 &&
+  A.parseGuideDetails("baray bachay hain").kids === 1 &&
+  A.guideRoute("young kids, house, dog", "en").kidsAssumed === false &&
+  A.guideRoute("older kids, house, dog", "en").kidsAssumed === false &&
+  A.parseGuideDetails("no kids, dog").kids === 0);
+check("smallfix: example buttons carry data-quick ids",
+  [1,2,3,4].every(i => html.includes('data-quick="quick' + i + '"')));
+check("smallfix: cat example resets ALL inputs to full scenario then notes it",
+  /btn\.dataset\.quick === "quick1"/.test(html) &&
+  /inputIds\.forEach\(function \(id\) \{ document\.getElementById\(id\)\.value = presets\.cat\[id\]; \}\);\s*saveInputs\(\);\s*sendToGuide\(btn\.textContent, t\(\)\.exampleCatNote\);/.test(html) &&
+  html.includes("previous settings were replaced: apartment") &&
+  html.includes("purani settings badal gayin: apartment"));
+check("smallfix: question examples change no settings and say so in chat",
+  /sendToGuide\(btn\.textContent, t\(\)\.exampleQuestionNote\);/.test(html) &&
+  html.includes("your Match settings were not changed") &&
+  html.includes("Match settings change nahi huin") &&
+  /if \(exampleNote\) addMsg/.test(html));
+check("smallfix: panel saved on open, restored on load, overrides first",
+  /localStorage\.setItem\(PANEL_KEY, id\)/.test(html) &&
+  /function savedPanel\(\)/.test(html) &&
+  html.indexOf('else if (shot === "guide")') < html.indexOf("openPanel(savedPanel())") &&
+  html.indexOf("/[#&]m=/") < html.indexOf("openPanel(savedPanel())") &&
+  html.indexOf('location.hash === "#sponsor"') < html.indexOf("openPanel(savedPanel())"));
+// Functional: panel choice survives a simulated refresh (shared storage).
+(function () {
+  const state = html.slice(html.indexOf("var PANEL_IDS"), html.indexOf("function t()"));
+  const block = html.slice(html.indexOf("function setActive"), html.indexOf("// Chat history lives"));
+  const store = {};
+  const localStorage = {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); }
+  };
+  function boot() {
+    const els = {};
+    ["guidePanel", "match", "sponsor", "tab-guide", "tab-match", "tab-sponsor"].forEach(id => {
+      els[id] = { id, hidden: id !== "guidePanel", tabIndex: -1, attrs: {},
+        setAttribute(k, v) { this.attrs[k] = v; } };
+    });
+    const document = { getElementById: id => els[id] || null, querySelectorAll: () => [] };
+    const api = new Function("document", "scrollToId", "localStorage",
+      state + block + "\nreturn { openPanel, savedPanel, get active() { return activePanel; } };")
+      (document, () => {}, localStorage);
+    return { api, els };
+  }
+  const first = boot();
+  eq("smallfix fn: fresh visit defaults to guide panel", first.api.savedPanel(), "guide");
+  first.api.openPanel("sponsor");
+  const second = boot(); // refresh: same storage, new page
+  eq("smallfix fn: refresh restores sponsor panel", second.api.savedPanel(), "sponsor");
+  second.api.openPanel(second.api.savedPanel());
+  check("smallfix fn: restored panel is the only visible one",
+    second.els.sponsor.hidden === false && second.els.guidePanel.hidden === true &&
+    second.els.match.hidden === true && second.api.active === "sponsor");
+  store["pawmatch_agent_panel_v1"] = "bogus";
+  eq("smallfix fn: tampered saved panel falls back to guide", boot().api.savedPanel(), "guide");
+})();
+check("smallfix: Talk buttons visible text distinct per agent both languages",
+  /esc\(talkLabel\) \+ '<\/button>/.test(html) && !html.includes("talkToAgent") &&
+  /"Talk to " \+ a\.name/.test(html) && /a\.name \+ " se baat karein"/.test(html) &&
+  /aria-label="' \+ esc\(talkLabel\)/.test(html));
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);

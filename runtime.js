@@ -1,5 +1,5 @@
 /*
- * PawMatch Agent Network — browser runtime (v1.1.0).
+ * PawMatch Agent Network — browser runtime (v1.2.0).
  * Everything runs locally: no server, account, fee, card, or network call.
  * The compatibility model/weights and sample pets are carried over from the
  * existing PawMatch Fund demo and extended with two extra inputs
@@ -15,7 +15,7 @@
   "use strict";
 
   const MANIFEST = {
-    manifestVersion: "1.1.0",
+    manifestVersion: "1.2.0",
     networkId: "pawmatch-agent-network",
     agents: [
       { id: "guide", name: "Guide Agent", capabilities: ["route-to-match", "route-to-sponsor", "explain-network", "explain-honesty-limits"] },
@@ -294,10 +294,12 @@
     if (/yard|bagh|sehan/.test(text)) out.home = 2;
     else if (/apartment|flat/.test(text)) out.home = 0;
     else if (/\bhouse\b|bara ghar|apna ghar/.test(text)) out.home = 1;
-    if (/chhotay bach|chote bach|young kids|toddler|baby|nanhay/.test(text)) out.kids = 2;
-    else if (/baray bach|older kids/.test(text)) out.kids = 1;
+    if (/chhotay bach|chote bach|bachay chhotay|bachay chote|bache chhote|young kids|small kids|toddler|baby|nanhay|chhota bach|chhoti bach/.test(text)) out.kids = 2;
+    else if (/baray bach|bade bach|bachay baray|bachay bade|older kids|big kids|teen/.test(text)) out.kids = 1;
     else if (/no kids|bachay nahi|bache nahi|kids nahi|bachon ke baghair/.test(text)) out.kids = 0;
-    else if (/\bkids\b|\bchildren\b|bachay|bache|bachon/.test(text)) out.kids = 1;
+    // Generic "kids/bachay" with no age: assume YOUNG kids (the stricter,
+    // safer setting) and disclose it in the reply — never silently older.
+    else if (/\bkids\b|\bchildren\b|bachay|bache|bachon/.test(text)) out.kids = 2;
     if (/first pet|pehla pet|no experience|tajurba nahi|experience nahi/.test(text)) out.experience = 0;
     else if (/experienced|tajurbay wala|tajurba hai|experience hai/.test(text)) out.experience = 2;
     else if (/some experience|kuch tajurba/.test(text)) out.experience = 1;
@@ -368,13 +370,19 @@
     }
     const parsed = parseGuideDetails(text);
     const keys = Object.keys(parsed);
+    const kidsAssumed = parsed.kids === 2 &&
+      !/chhotay bach|chote bach|bachay chhotay|bachay chote|bache chhote|young kids|small kids|toddler|baby|nanhay|chhota bach|chhoti bach/.test(text);
+    const kidsNote = kidsAssumed
+      ? (ur ? " Aap ne bachon ki umar nahi batayi, is liye ehtiyaat se 'chhotay bachay' laga diya hai — bachay baray hain to Match mein 'Baray bachay' chun kar dobara chalain."
+            : " You did not say the kids' age, so I safely assumed 'young kids' — if they are older, choose 'Older kids' in Match and re-run.")
+      : "";
     if (MATCH_RE.test(text) || keys.length) {
       const labels = appliedLabels(parsed, lang);
       return { route: "match", confidence: 0.9, parsedInputs: parsed, appliedKeys: keys,
-        appliedLabels: labels, detailsApplied: keys.length > 0,
+        appliedLabels: labels, detailsApplied: keys.length > 0, kidsAssumed: kidsAssumed,
         reply: keys.length
           ? (ur ? "Aap ke message se ye details apply kar di hain: " + labels.join("; ") + ". Match panel mein result inhi par bana hai. Jo details aap ne nahi batayin woh purani/default setting par hain — inputs check karke ghalat ho to badal kar dobara chalain."
-                : "I applied these details from your message: " + labels.join("; ") + ". The Match result uses them. Anything you did not mention keeps its previous/default setting — check the inputs and re-run if anything is wrong.")
+                : "I applied these details from your message: " + labels.join("; ") + ". The Match result uses them. Anything you did not mention keeps its previous/default setting — check the inputs and re-run if anything is wrong.") + kidsNote
           : (ur ? "Aap ke message se saaf details (ghar, bachay, budget, billi/kutta) parh nahi sakin, is liye details apply nahi huin aur default setting par khud result nahi chalaya. Match panel khul raha hai — 8 inputs set karke 'Top-3 matches dikhayen' dabain."
                 : "I could not safely read details (home, kids, budget, cat/dog) from that message, so no details were applied and I did not run a result on default settings. Opening Match — set the 8 inputs, then tap 'Show top-3 matches'.") };
     }

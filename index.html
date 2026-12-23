@@ -66,7 +66,7 @@
     <button type="button" data-lang="en" aria-pressed="true">English</button>
     <button type="button" data-lang="ur" aria-pressed="false">Roman Urdu</button>
   </div>
-  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.1</span>
+  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.2</span>
   <h1>🐾 PawMatch Agent Network</h1>
   <p class="lede" data-i18n-html="lede">Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.</p>
   <div class="simulated" role="alert"><span data-i18n="simTitle">⚠ SIMULATED SPONSOR MEAL ⚠</span><small data-i18n="simSmall">Demo only — no real sponsor, payment, meal, or claim exists.</small></div>
@@ -84,10 +84,10 @@
     <h2 id="chatH" tabindex="-1" data-i18n="chatH">Talk to an agent</h2>
     <p class="muted" data-i18n="chatIntro">Write to the Guide and it will send you to the right agent. Quick examples:</p>
     <p class="row">
-      <button type="button" class="ghost quick" data-i18n="quick1">I want a cat for my apartment</button>
-      <button type="button" class="ghost quick" data-i18n="quick2">How does the sponsor meal eligibility work?</button>
-      <button type="button" class="ghost quick" data-i18n="quick3">How long can a pet stay alone?</button>
-      <button type="button" class="ghost quick" data-i18n="quick4">Hello, what is this network?</button>
+      <button type="button" class="ghost quick" data-quick="quick1" data-i18n="quick1">I want a cat for my apartment</button>
+      <button type="button" class="ghost quick" data-quick="quick2" data-i18n="quick2">How does the sponsor meal eligibility work?</button>
+      <button type="button" class="ghost quick" data-quick="quick3" data-i18n="quick3">How long can a pet stay alone?</button>
+      <button type="button" class="ghost quick" data-quick="quick4" data-i18n="quick4">Hello, what is this network?</button>
     </p>
     <div id="chatLog" aria-live="polite" aria-label="Agent conversation" data-i18n-aria="chatLogLabel"></div>
     <p class="row"><span class="muted" id="chatNote" data-i18n="chatNote">Chat is saved only on this device (last 50 messages) — no server or account. Older messages stay in the language they were written in.</span><button type="button" class="ghost" id="clearChatBtn" data-i18n="clearChat">Clear chat</button></p>
@@ -171,7 +171,7 @@
   var T = {
     en: {
       skip: "Skip to main content", language: "Language",
-      badge: "Open Agentic Web · browser-local demo · v1.1",
+      badge: "Open Agentic Web · browser-local demo · v1.2",
       lede: "Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.",
       simTitle: "⚠ SIMULATED — NAKLI SPONSOR KHANA ⚠",
       simSmall: "Demo only — no real sponsor, payment, meal, or claim exists.",
@@ -224,6 +224,8 @@
       errAlone: "Hours/day pet is alone must be a number from 0 to 16 — empty is not treated as 0.",
       shareStale: "Share is paused: inputs changed since the last result. Re-run Match first, then share.",
       chatEmpty: "Message is empty — write something first, for example: 'gentle dog, house, kids, budget 200'.",
+      exampleCatNote: "Example scenario set — your previous settings were replaced: apartment · calm · no kids · first pet · 3h/day · RM150/month · cat · alone 4h/day.",
+      exampleQuestionNote: "Example question only — your Match settings were not changed.",
       capGuide: ["Routes to Match", "Routes to Sponsor", "Explains the network", "Explains honesty limits"],
       capMatch: ["Scores 12 sample pets", "Ranks the top 3", "Explains match reasons", "Explains warnings", "Per-input breakdown"],
       capSponsor: ["Checks the 60% line", "Explains simulated meal", "Refuses real payment/claim"],
@@ -237,7 +239,7 @@
       blurbGuide: "Understands your request and sends it to the right agent.",
       blurbMatch: "Scores 12 sample pets from 8 inputs and gives the top 3 with reasons, warnings, and a per-input breakdown.",
       blurbSponsor: "Explains SIMULATED meal eligibility at 60%+. No real payment or claim.",
-      talkToAgent: "Talk to this agent", you: "You",
+      you: "You",
       welcome: "Hello! Would you like a pet match, or shall I explain the sponsor meal (SIMULATED)? Write below or tap a quick example.",
       estCost: function (p) { return "est. RM" + p.monthlyCostRM + "/month · " + p.careHrsPerDay + "h/day care"; },
       why: "Why:", watchOut: "Watch out:",
@@ -250,7 +252,7 @@
     },
     ur: {
       skip: "Asal content par jayen", language: "Zaban",
-      badge: "Open Agentic Web · browser ke andar demo · v1.1",
+      badge: "Open Agentic Web · browser ke andar demo · v1.2",
       lede: "Teen agents se baat karein: <b>Guide</b> route karta hai, <b>Match</b> 8 inputs se 12 sample pets mein se top-3 wajah ke saath deta hai, aur <b>Sponsor</b> 60%+ par meal eligibility samjhata hai. Sab kuch aap ke browser mein — <b>koi server, account, fee ya card nahi</b>, aur data device se bahar nahi jata.",
       simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
       simSmall: "Sirf demo hai — asal sponsor, payment, khana ya claim bilkul nahi hai.",
@@ -303,6 +305,8 @@
       errAlone: "Pet ke akelay ghantay 0 se 16 ke darmiyan number hon — khali ko 0 nahi mana jata.",
       shareStale: "Share band hai: aakhri result ke baad inputs badal gaye. Pehle Match dobara chalain, phir share karein.",
       chatEmpty: "Message khali hai — pehle kuch likhen, maslan: 'gentle dog chahiye, house, kids, budget 200'.",
+      exampleCatNote: "Example ki poori setting lag gayi — purani settings badal gayin: apartment · pur-sukoon · bachay nahi · pehla pet · roz 3 ghantay · RM150/mahina · billi · akela 4 ghantay/roz.",
+      exampleQuestionNote: "Ye sirf example sawal hai — aap ki Match settings change nahi huin.",
       capGuide: ["Match ke paas bhejta hai", "Sponsor ke paas bhejta hai", "Network samjhata hai", "Saaf hadain batata hai"],
       capMatch: ["12 sample pets score karta hai", "Top-3 tartib deta hai", "Match ki wajah batata hai", "Warnings batata hai", "Har input ki tafseel"],
       capSponsor: ["60% wali had check karta hai", "Farzi khana samjhata hai", "Asal payment/claim se inkaar"],
@@ -316,7 +320,7 @@
       blurbGuide: "Request samajh kar sahi agent ke paas bhejta hai.",
       blurbMatch: "8 inputs se 12 sample pets score karke top-3 wajah, warnings aur har input ki tafseel ke saath deta hai.",
       blurbSponsor: "60%+ par SIMULATED meal eligibility batata hai. Asal payment/claim nahi.",
-      talkToAgent: "Is agent se baat karein", you: "Aap",
+      you: "Aap",
       welcome: "Assalam-o-Alaikum! Pet match chahiye ya sponsor meal (SIMULATED) samajhna hai? Neeche likhen ya quick example tap karein.",
       estCost: function (p) { return "takreeban RM" + p.monthlyCostRM + "/mahina · " + p.careHrsPerDay + " ghantay/roz dekh-bhaal"; },
       why: "Wajah:", watchOut: "Khayal rakhen:",
@@ -335,6 +339,7 @@
   var CHAT_TEXT_MAX = 1000; // per-message cap so storage cannot balloon
   var lang = "en";
   var PANEL_IDS = { guide: "guidePanel", match: "match", sponsor: "sponsor" };
+  var PANEL_KEY = "pawmatch_agent_panel_v1";
   var activePanel = "guide", lastTop = null, matchReady = false;
   var lastRunInputs = null, resultStale = false, manualChecked = false;
   function t() { return T[lang]; }
@@ -348,7 +353,7 @@
     document.getElementById("agentCards").innerHTML = A.MANIFEST.agents.map(function (a) {
       var caps = a.id === "guide" ? t().capGuide : a.id === "match" ? t().capMatch : t().capSponsor;
       var talkLabel = lang === "ur" ? a.name + " se baat karein" : "Talk to " + a.name;
-      return '<article class="card agent-card' + (a.id === activePanel ? " active" : "") + '" data-agent="' + a.id + '"><div class="emoji" aria-hidden="true">' + icons[a.id] + '</div><h3>' + esc(a.name) + '</h3><p>' + esc(blurb(a.id)) + '</p><p>' + caps.map(function (c) { return '<span class="badge">' + esc(c) + '</span>'; }).join(" ") + '</p><button type="button" class="ghost pick-agent" role="tab" id="tab-' + a.id + '" aria-controls="' + PANEL_IDS[a.id] + '" aria-label="' + esc(talkLabel) + '" aria-selected="' + (a.id === activePanel) + '" tabindex="' + (a.id === activePanel ? 0 : -1) + '" data-agent="' + a.id + '">' + esc(t().talkToAgent) + '</button></article>';
+      return '<article class="card agent-card' + (a.id === activePanel ? " active" : "") + '" data-agent="' + a.id + '"><div class="emoji" aria-hidden="true">' + icons[a.id] + '</div><h3>' + esc(a.name) + '</h3><p>' + esc(blurb(a.id)) + '</p><p>' + caps.map(function (c) { return '<span class="badge">' + esc(c) + '</span>'; }).join(" ") + '</p><button type="button" class="ghost pick-agent" role="tab" id="tab-' + a.id + '" aria-controls="' + PANEL_IDS[a.id] + '" aria-label="' + esc(talkLabel) + '" aria-selected="' + (a.id === activePanel) + '" tabindex="' + (a.id === activePanel ? 0 : -1) + '" data-agent="' + a.id + '">' + esc(talkLabel) + '</button></article>';
     }).join("");
     document.querySelectorAll(".pick-agent").forEach(function (b) {
       b.addEventListener("click", function (e) { e.stopPropagation(); openPanel(b.dataset.agent, { scroll: true }); });
@@ -387,9 +392,14 @@
   }
   // One agent panel at a time: tapping a card/tab opens only its panel
   // below the cards and hides the other two, so the page stays short.
+  function savedPanel() {
+    try { var p = localStorage.getItem(PANEL_KEY); if (PANEL_IDS[p]) return p; } catch (e) {}
+    return "guide";
+  }
   function openPanel(id, opts) {
     if (!PANEL_IDS[id]) id = "guide";
     activePanel = id;
+    try { localStorage.setItem(PANEL_KEY, id); } catch (e) {}
     Object.keys(PANEL_IDS).forEach(function (k) {
       document.getElementById(PANEL_IDS[k]).hidden = k !== id;
       var tab = document.getElementById("tab-" + k);
@@ -454,7 +464,7 @@
     try { localStorage.removeItem(CHAT_KEY); } catch (e) {}
     renderChat(); // inputs and language choice are untouched
   });
-  function sendToGuide(text) {
+  function sendToGuide(text, exampleNote) {
     var err = document.getElementById("chatError");
     if (!text.trim()) {
       err.textContent = t().chatEmpty; err.hidden = false;
@@ -462,6 +472,7 @@
     }
     err.hidden = true;
     addMsg(t().you, text, "user");
+    if (exampleNote) addMsg("🧭 Guide Agent", exampleNote, "agent");
     var r = A.handleMessage("guide", { message: text, lang: lang });
     addMsg("🧭 Guide Agent → " + r.route, r.reply, "agent");
     if (r.route === "match") {
@@ -484,7 +495,7 @@
     var input = document.getElementById("chatInput");
     sendToGuide(input.value); input.value = "";
   });
-  document.querySelectorAll(".quick").forEach(function (b) { b.addEventListener("click", function () { sendToGuide(b.textContent); }); });
+  document.querySelectorAll(".quick").forEach(function (b) { b.addEventListener("click", function () { runExample(b); }); });
 
   var presets = {
     apartment: { home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150, preferredKind: 0, aloneHoursPerDay: 4 },
@@ -502,6 +513,19 @@
     var p = presets[name]; if (!p) return;
     inputIds.forEach(function (id) { document.getElementById(id).value = p[id]; });
     matchReady = true; if (runMatch()) saveInputs();
+  }
+  // Example prompts are predictable: the cat example resets ALL 8 inputs
+  // to its full scenario first (previous settings never leak in silently)
+  // and the chat note lists what was set. Question examples change no
+  // Match settings and say so in chat.
+  function runExample(btn) {
+    if (btn.dataset.quick === "quick1") {
+      inputIds.forEach(function (id) { document.getElementById(id).value = presets.cat[id]; });
+      saveInputs();
+      sendToGuide(btn.textContent, t().exampleCatNote);
+    } else {
+      sendToGuide(btn.textContent, t().exampleQuestionNote);
+    }
   }
   function breakdownHtml(p) {
     return '<ul class="breakdown" aria-label="' + esc(t().breakdownLabel(p.name)) + '">' + p.breakdown.map(function (b) {
@@ -706,7 +730,7 @@
   else if (/[#&]m=/.test(location.hash)) { openPanel("match", { scroll: true }); }
   else if (location.hash === "#match") { openPanel("match", { scroll: true }); }
   else if (location.hash === "#sponsor") { openPanel("sponsor", { scroll: true }); }
-  else { openPanel("guide"); }
+  else { openPanel(savedPanel()); }
   window.addEventListener("hashchange", function () {
     if (location.hash === "#match") openPanel("match", { scroll: true });
     else if (location.hash === "#sponsor") openPanel("sponsor", { scroll: true });

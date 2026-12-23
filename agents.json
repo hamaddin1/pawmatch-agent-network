@@ -264,7 +264,7 @@
             "role": "simulated-eligibility"
         }
     ],
-    "manifestVersion": "1.1.0",
+    "manifestVersion": "1.2.0",
     "network": {
         "description": "Three cooperating browser-local agents that help a person find a compatible rescue pet from twelve sample profiles and understand simulated sponsor-meal eligibility.",
         "execution": {
