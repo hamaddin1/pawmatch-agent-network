@@ -30,7 +30,7 @@
   .agent-card{cursor:pointer} .agent-card.active{background:var(--ok)}
   .agent-card button{width:100%;min-height:52px}
   [hidden]{display:none!important}
-  @media (max-width:640px){#agentCards{gap:6px}.agent-card{padding:10px 6px;text-align:center}.agent-card .badge,.agent-card p{display:none}.agent-card h3{font-size:.92rem;margin:.3em 0}.agent-card button{padding:10px 2px;font-size:.82rem}.emoji{font-size:1.5rem}} .emoji{font-size:2rem} .muted{color:var(--muted)} .badge{display:inline-block;background:var(--ok);color:var(--brand2);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.85rem;margin:2px 0}
+  .emoji{font-size:2rem} .muted{color:var(--muted)} .badge{display:inline-block;background:var(--ok);color:var(--brand2);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.85rem;margin:2px 0}
   button,.btn{background:var(--brand);color:var(--onbrand);text-decoration:none;display:inline-block;text-align:center;border:0;border-radius:12px;padding:11px 16px;font-weight:800;cursor:pointer;font-size:1rem;min-height:48px;touch-action:manipulation}
   button.secondary,.btn.secondary{background:var(--brand2);color:#fff}button:disabled{opacity:.55;cursor:not-allowed} button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
   button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -50,9 +50,37 @@
   ul{padding-left:1.2em} .warning{background:var(--warn);border-radius:12px;padding:12px}
   code{background:var(--warn);padding:2px 6px;border-radius:6px} table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}
   .table-wrap{overflow-x:auto}
-  @media (max-width:760px){#matchResults{grid-template-columns:1fr}.form-grid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:380px){.form-grid{grid-template-columns:1fr}}
-  @media (max-width:560px){.msg.user{margin-left:0}.msg.agent{margin-right:0}header,main,footer{padding:16px}.grid{grid-template-columns:1fr}#agentCards{grid-template-columns:repeat(3,1fr)}}
+  /* Phone layout (<=768px) only: one column everywhere, big tap targets,
+     no sideways page scroll. Desktop rules above stay exactly as they are. */
+  @media (max-width:768px){
+    html,body{overflow-x:hidden}
+    body{font-size:16px;overflow-wrap:break-word}
+    header,main,footer{padding-top:16px;padding-bottom:16px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+    .card{padding:16px}
+    .badge{max-width:100%}
+    .grid,#agentCards,#matchResults{grid-template-columns:1fr}
+    .grid>*,.form-grid>*,.row>*{min-width:0}
+    #agentCards{gap:10px}
+    .agent-card{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding:12px 14px}
+    .agent-card p{display:none}
+    .agent-card .emoji{font-size:1.6rem}
+    .agent-card h3{margin:0;font-size:1.05rem}
+    .agent-card button{grid-column:1/-1;width:100%;min-height:48px;margin-top:10px;padding:12px;font-size:1rem}
+    .form-grid{grid-template-columns:1fr;gap:12px}
+    input,select{font-size:16px;min-height:48px}
+    button,.btn,.lang-switch button{min-height:48px}
+    header .row .btn{flex:1 1 100%}
+    #match .row button[data-preset]{flex:1 1 150px;min-height:48px}
+    #matchForm button[type="submit"],#shareBtn,#clearBtn,#sponsorForm button[type="submit"]{width:100%;min-height:48px}
+    .quick{flex:1 1 150px;min-height:44px}
+    .row input{min-width:min(220px,100%)}
+    #matchResults{font-size:16px}
+    .breakdown{font-size:.95rem}
+    .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap table{min-width:520px}
+    code{overflow-wrap:anywhere}
+  }
+  @media (max-width:560px){.msg.user{margin-left:0}.msg.agent{margin-right:0}}
   .error{background:#fde8e5;color:#7a1f16;border:1px solid #e5a49c;border-radius:12px;padding:12px;font-weight:700}
   @media (prefers-color-scheme:dark){.error{background:#4a1f18;color:#ffd9d2}}
   .stale{background:var(--warn);border:1px solid #d9a024;border-radius:12px;padding:12px;font-weight:700}
@@ -66,7 +94,7 @@
     <button type="button" data-lang="en" aria-pressed="true">English</button>
     <button type="button" data-lang="ur" aria-pressed="false">Roman Urdu</button>
   </div>
-  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.2.1</span>
+  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.2.2</span>
   <h1>🐾 PawMatch Agent Network</h1>
   <p class="lede" data-i18n-html="lede">Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.</p>
   <div class="simulated" role="alert"><span data-i18n="simTitle">⚠ SIMULATED SPONSOR MEAL ⚠</span><small data-i18n="simSmall">Demo only — no real sponsor, payment, meal, or claim exists.</small></div>
@@ -171,7 +199,7 @@
   var T = {
     en: {
       skip: "Skip to main content", language: "Language",
-      badge: "Open Agentic Web · browser-local demo · v1.2.1",
+      badge: "Open Agentic Web · browser-local demo · v1.2.2",
       lede: "Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.",
       simTitle: "⚠ SIMULATED — NAKLI SPONSOR KHANA ⚠",
       simSmall: "Demo only — no real sponsor, payment, meal, or claim exists.",
@@ -253,7 +281,7 @@
     },
     ur: {
       skip: "Asal content par jayen", language: "Zaban",
-      badge: "Open Agentic Web · browser ke andar demo · v1.2.1",
+      badge: "Open Agentic Web · browser ke andar demo · v1.2.2",
       lede: "Teen agents se baat karein: <b>Guide</b> route karta hai, <b>Match</b> 8 inputs se 12 sample pets mein se top-3 wajah ke saath deta hai, aur <b>Sponsor</b> 60%+ par meal eligibility samjhata hai. Sab kuch aap ke browser mein — <b>koi server, account, fee ya card nahi</b>, aur data device se bahar nahi jata.",
       simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
       simSmall: "Sirf demo hai — asal sponsor, payment, khana ya claim bilkul nahi hai.",

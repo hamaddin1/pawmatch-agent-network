@@ -319,10 +319,11 @@ check("tabs: keyboard arrows/Home/End with focus move (roving tabindex)",
   html.includes('e.key === "Home"') && html.includes('e.key === "End"') &&
   /openPanel\(n\);\s*var tab = document\.getElementById\("tab-" \+ n\); if \(tab\) tab\.focus\(\);/.test(html) &&
   /tab\.tabIndex = k === id \? 0 : -1/.test(html));
-check("tabs: mobile 3 compact cards, badges hidden, big tap targets",
+check("tabs: desktop 3 cards, phone stacked compact cards, big tap targets",
   html.includes("#agentCards{grid-template-columns:repeat(3,1fr)}") &&
   html.includes(".agent-card button{width:100%;min-height:52px}") &&
-  /@media \(max-width:640px\)\{#agentCards\{gap:6px\}[\s\S]{0,220}\.agent-card \.badge,\.agent-card p\{display:none\}/.test(html));
+  /@media \(max-width:768px\)\{[\s\S]*?\.grid,#agentCards,#matchResults\{grid-template-columns:1fr\}/.test(html) &&
+  html.includes(".agent-card p{display:none}"));
 check("tabs: share link opens Match panel so result shows at once",
   /else if \(\/\[#&\]m=\/\.test\(location\.hash\)\) \{ openPanel\("match", \{ scroll: true \}\); \}/.test(html));
 check("tabs: shot states open their panel, else saved panel restored",
@@ -444,11 +445,11 @@ check("report: fresh load runs no default result and no phantom sponsor result",
   /else renderNoResult\(\);/.test(html) && /if \(manualChecked\) runSponsor\(\);/.test(html) &&
   /else document\.getElementById\("sponsorResult"\)\.innerHTML = "";/.test(html) &&
   html.includes("No result yet") && html.includes("Abhi koi result nahi"));
-check("report: mobile result cards one column, inputs 2 then 1 column",
-  /@media \(max-width:760px\)\{#matchResults\{grid-template-columns:1fr\}\.form-grid\{grid-template-columns:repeat\(2,1fr\)\}\}/.test(html) &&
-  /@media \(max-width:380px\)\{\.form-grid\{grid-template-columns:1fr\}\}/.test(html));
-check("report: mobile agent tabs compact (blurb/badges hidden, big targets)",
-  /\.agent-card \.badge,\.agent-card p\{display:none\}/.test(html) &&
+check("report: phone result cards + inputs one column (mobilecss)",
+  /@media \(max-width:768px\)\{[\s\S]*?\.form-grid\{grid-template-columns:1fr;gap:12px\}/.test(html) &&
+  !html.includes(".form-grid{grid-template-columns:repeat(2,1fr)}"));
+check("report: phone agent cards stacked compact (blurb/badges hidden, big targets)",
+  html.includes(".agent-card p{display:none}") &&
   html.includes(".agent-card button{width:100%;min-height:52px}"));
 check("report: sponsor manual checker labelled hypothetical both languages",
   html.includes("Manual hypothetical check") && html.includes("Farzi / manual check") &&
@@ -567,9 +568,9 @@ check("budgetfix: own validation still rejects empty/RM0/negative/too-big",
 
 // --- small leftover fixes: version, kids assumption, examples, panel
 //     persistence, distinct Talk buttons ---
-check("smallfix: UI badge v1.2.1 both languages + static, no v1.1/v1.2 badge",
-  html.includes("browser-local demo · v1.2.1") && html.includes("browser ke andar demo · v1.2.1") &&
-  !html.includes('demo · v1.2"') && !html.includes("v1.1"));
+check("smallfix: UI badge v1.2.2 both languages + static, no old badge",
+  html.includes("browser-local demo · v1.2.2") && html.includes("browser ke andar demo · v1.2.2") &&
+  !html.includes("v1.2.1") && !html.includes("v1.1"));
 check("smallfix: manifest version 1.2.0 consistent agents.json + runtime",
   manifest.manifestVersion === "1.2.0" && A.MANIFEST.manifestVersion === "1.2.0" &&
   runtimeSrc.includes("browser runtime (v1.2.0)"));
@@ -732,6 +733,57 @@ check("chat note: language switch does not translate old messages, both language
   html.includes("New replies use the language you pick") &&
   html.includes("Naye jawab chuni hui zaban mein aayenge"));
 
+
+
+// --- Mobile layout CSS fix 23 Dec 2026 (v1.2.2): phone <=768px one
+//     column everywhere; desktop base rules must stay byte-identical. ---
+const phoneCss = html.slice(html.indexOf("@media (max-width:768px)"),
+  html.indexOf("@media (max-width:560px)"));
+check("mobilecss: phone block exists and old squeezed breakpoints are gone",
+  phoneCss.length > 500 &&
+  !html.includes("@media (max-width:640px)") &&
+  !html.includes("@media (max-width:760px)") &&
+  !html.includes("@media (max-width:380px)"));
+check("mobilecss: desktop base layout unchanged (3-col agents, auto-fit grids)",
+  html.includes("#agentCards{grid-template-columns:repeat(3,1fr)}") &&
+  html.includes(".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}") &&
+  html.includes(".form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}") &&
+  html.includes("header,main,footer{max-width:1060px;margin:auto;padding:20px"));
+check("mobilecss: agent cards stacked 1 column, compact, Talk button full-width 48px",
+  phoneCss.includes(".grid,#agentCards,#matchResults{grid-template-columns:1fr}") &&
+  phoneCss.includes(".agent-card p{display:none}") &&
+  phoneCss.includes(".agent-card button{grid-column:1/-1;width:100%;min-height:48px") &&
+  !phoneCss.includes("repeat(3,1fr)"));
+check("mobilecss: match 8 inputs + sponsor fields 1 column full-width",
+  phoneCss.includes(".form-grid{grid-template-columns:1fr;gap:12px}") &&
+  !phoneCss.includes("repeat(2,1fr)") &&
+  phoneCss.includes("input,select{font-size:16px;min-height:48px}"));
+check("mobilecss: preset buttons wrap >=44px, match/sponsor actions full-width 48px",
+  phoneCss.includes('#match .row button[data-preset]{flex:1 1 150px;min-height:48px}') &&
+  phoneCss.includes('#matchForm button[type="submit"],#shareBtn,#clearBtn,#sponsorForm button[type="submit"]{width:100%;min-height:48px}'));
+check("mobilecss: result cards 1 column, readable 16px + breakdown 15px",
+  phoneCss.includes("#matchResults{font-size:16px}") &&
+  phoneCss.includes(".breakdown{font-size:.95rem}") &&
+  phoneCss.includes("body{font-size:16px"));
+check("mobilecss: no sideways page scroll, table scrolls only inside its wrap",
+  phoneCss.includes("html,body{overflow-x:hidden}") &&
+  phoneCss.includes(".grid>*,.form-grid>*,.row>*{min-width:0}") &&
+  phoneCss.includes(".table-wrap{max-width:100%;overflow-x:auto") &&
+  phoneCss.includes(".table-wrap table{min-width:520px}"));
+check("mobilecss: tap targets 48px buttons, quick chips wrap >=44px, chat kept",
+  phoneCss.includes("button,.btn,.lang-switch button{min-height:48px}") &&
+  phoneCss.includes(".quick{flex:1 1 150px;min-height:44px}") &&
+  html.includes("@media (max-width:560px){.msg.user{margin-left:0}.msg.agent{margin-right:0}}") &&
+  !phoneCss.includes("#chatLog{") && !phoneCss.includes(".msg{"));
+check("mobilecss: 360/390/430 widths fit - no fixed px width over 330 in phone block",
+  ![...phoneCss.matchAll(/(?:^|[;{])\s*(?:min-)?width:(\d+)px/g)]
+    .some(m => +m[1] > 330 && !phoneCss.slice(Math.max(0, m.index - 30), m.index).includes("table")));
+check("mobilecss: logic untouched - guide dog EN + Roman Urdu cat still route/parse",
+  A.guideRoute("gentle dog, house, kids, budget 200", "en").finalInputs.preferredKind === 2 &&
+  A.guideRoute("mujhe billi chahiye apartment ke liye", "ur").route === "match");
+check("mobilecss: sponsor 59.9 vs 60 rule unchanged",
+  A.sponsorEligibility("milo", 59.9).eligible === false &&
+  A.sponsorEligibility("milo", 60).eligible === true);
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);
