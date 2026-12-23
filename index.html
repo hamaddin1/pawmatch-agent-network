@@ -66,7 +66,7 @@
     <button type="button" data-lang="en" aria-pressed="true">English</button>
     <button type="button" data-lang="ur" aria-pressed="false">Roman Urdu</button>
   </div>
-  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.2</span>
+  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.2.1</span>
   <h1>🐾 PawMatch Agent Network</h1>
   <p class="lede" data-i18n-html="lede">Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.</p>
   <div class="simulated" role="alert"><span data-i18n="simTitle">⚠ SIMULATED SPONSOR MEAL ⚠</span><small data-i18n="simSmall">Demo only — no real sponsor, payment, meal, or claim exists.</small></div>
@@ -90,7 +90,7 @@
       <button type="button" class="ghost quick" data-quick="quick4" data-i18n="quick4">Hello, what is this network?</button>
     </p>
     <div id="chatLog" aria-live="polite" aria-label="Agent conversation" data-i18n-aria="chatLogLabel"></div>
-    <p class="row"><span class="muted" id="chatNote" data-i18n="chatNote">Chat is saved only on this device (last 50 messages) — no server or account. Older messages stay in the language they were written in.</span><button type="button" class="ghost" id="clearChatBtn" data-i18n="clearChat">Clear chat</button></p>
+    <p class="row"><span class="muted" id="chatNote" data-i18n="chatNote">Chat is saved only on this device (last 50 messages) — no server or account. Changing language does not translate older messages: they stay exactly as written, in their original language. New replies use the language you pick.</span><button type="button" class="ghost" id="clearChatBtn" data-i18n="clearChat">Clear chat</button></p>
     <form id="chatForm" class="row" novalidate>
       <label class="muted" for="chatInput" style="flex-basis:100%" data-i18n="chatLabel">Message for the Guide Agent</label>
       <input id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="e.g. I need a gentle pet for a home with kids" data-i18n-ph="chatPh">
@@ -116,14 +116,14 @@
         <div><label for="experience" data-i18n="labelExp">4. Pet experience</label><select id="experience"><option value="0" data-i18n="exp0">First pet</option><option value="1" data-i18n="exp1">Some experience</option><option value="2" data-i18n="exp2">Experienced</option></select></div>
         <div><label for="hoursPerDay" data-i18n="labelHours">5. Hours/day you can give</label><input id="hoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="any" value="3" required></div>
         <div><label for="budgetRMPerMonth" data-i18n="labelBudget">6. Budget (RM / month)</label><input id="budgetRMPerMonth" type="number" inputmode="numeric" min="1" max="2000" step="1" value="150" required></div>
-        <div><label for="preferredKind" data-i18n="labelKind">7. Cat or dog?</label><select id="preferredKind"><option value="0" data-i18n="kind0">Either is fine</option><option value="1" data-i18n="kind1">Cat</option><option value="2" data-i18n="kind2">Dog</option></select></div>
+        <div><label for="preferredKind" data-i18n="labelKind">7. Cat or dog?</label><select id="preferredKind"><option value="0" data-i18n="kind0">Either is fine (mixed)</option><option value="1" data-i18n="kind1">Cat only</option><option value="2" data-i18n="kind2">Dog only</option></select></div>
         <div><label for="aloneHoursPerDay" data-i18n="labelAlone">8. Hours/day pet is alone</label><input id="aloneHoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="any" value="4" required></div>
       </div>
       <p><button type="submit" data-i18n="showTop3">Show top-3 matches</button></p>
       <p class="row"><button type="button" class="ghost" id="shareBtn" data-i18n="shareBtn">Copy share link (same match on another phone)</button><button type="button" class="ghost" id="clearBtn" data-i18n="clearBtn">Clear saved data</button></p>
       <p class="muted" id="savedNote" aria-live="polite">Your inputs are saved on this device — close the page and reopen it to get the same match back. A share link lets another phone see the same match in the same language. No server or account.</p>
     </form>
-    <p class="muted" data-i18n="scoreNote">Why is the top score 86.2%, not 100%? This model has a built-in ceiling: even a perfect 8/8 fit scores about 86.2%, so 100% never happens by design. The 8 checks are shown separately. If two pets tie, they are listed alphabetically by name.</p>
+    <p class="muted" id="scoreNote"></p>
     <p class="error" id="matchError" aria-live="polite" hidden></p>
     <p class="stale" id="staleNote" aria-live="polite" hidden></p>
     <div id="matchResults" class="grid" aria-live="polite"></div>
@@ -171,7 +171,7 @@
   var T = {
     en: {
       skip: "Skip to main content", language: "Language",
-      badge: "Open Agentic Web · browser-local demo · v1.2",
+      badge: "Open Agentic Web · browser-local demo · v1.2.1",
       lede: "Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.",
       simTitle: "⚠ SIMULATED — NAKLI SPONSOR KHANA ⚠",
       simSmall: "Demo only — no real sponsor, payment, meal, or claim exists.",
@@ -184,7 +184,7 @@
       quick4: "Hello, what is this network?",
       chatLogLabel: "Agent conversation", chatLabel: "Message for the Guide Agent",
       chatPh: "e.g. I need a gentle pet for a home with kids", send: "Send",
-      chatNote: "Chat is saved only on this device (last 50 messages) — no server or account. Older messages stay in the language they were written in.",
+      chatNote: "Chat is saved only on this device (last 50 messages) — no server or account. Changing language does not translate older messages: they stay exactly as written, in their original language. New replies use the language you pick.",
       clearChat: "Clear chat",
       matchH: "Match Agent — 8 inputs, 12 pets, top 3",
       matchIntro: "Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. The % is a compatibility estimate, not the probability of a successful adoption.",
@@ -195,7 +195,8 @@
       labelKids: "3. Kids at home", kids0: "None", kids1: "Older kids", kids2: "Young kids",
       labelExp: "4. Pet experience", exp0: "First pet", exp1: "Some experience", exp2: "Experienced",
       labelHours: "5. Hours/day you can give", labelBudget: "6. Budget (RM / month)",
-      labelKind: "7. Cat or dog?", kind0: "Either is fine", kind1: "Cat", kind2: "Dog",
+      labelKind: "7. Cat or dog? (hard filter)", kind0: "Either is fine (mixed)", kind1: "Cat only", kind2: "Dog only",
+      kindFilter: function (k) { return k === 1 ? "Cat-only filter is ON — the top 3 shows cats only. Choose 'Either' to see dogs too." : k === 2 ? "Dog-only filter is ON — the top 3 shows dogs only. Choose 'Either' to see cats too." : "No species filter — cats and dogs are mixed in the top 3."; },
       labelAlone: "8. Hours/day pet is alone",
       showTop3: "Show top-3 matches",
       shareBtn: "Copy share link (same match on another phone)",
@@ -207,7 +208,7 @@
       sponsorH: "Sponsor Agent — 60%+ eligibility",
       sponsorIntro: "Eligibility starts at 60% compatibility. Your current top match status is below; you can also test any pet and % manually.",
       sponsorStatusNone: "No match yet — run the Match Agent first, then come back here to see SIMULATED eligibility for your top pet.",
-      sponsorStatusEligible: function (p) { return "Your current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) is at 60%+ — SIMULATED meal eligibility: YES. No real sponsor, money, food, or claim."; },
+      sponsorStatusEligible: function (p) { return "Your current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) is at 60%+ — SIMULATED meal eligibility: YES. No real sponsor, money, food, or claim." + (p.effectiveBand === "not-ready" ? " But Match says NOT READY YET for your routine — fix daily/alone time before adopting; eligibility is only the score rule." : ""); },
       sponsorStatusNot: function (p) { return "Your current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) needs " + (60 - p.compatibilityPercent).toFixed(1) + " more points to reach 60% — SIMULATED meal eligibility: NO. No real sponsor, money, food, or claim."; },
       sponsorStatusStale: "Your inputs changed after the last result, so that result is outdated. Re-run Match first — sponsor status will then use the new top pet.",
       sponsorSimTitle: "SIMULATED",
@@ -215,7 +216,7 @@
       manualNote: "Hypothetical only: pick any pet and type any % to see the 60% rule. This is not your match result and does not change it.",
       manualResult: "Hypothetical check result (not your match):",
       sponsorError: "Enter a % from 0 to 100 first — an empty box is not treated as 0%.",
-      scoreNote: "Why is the top score 86.2%, not 100%? This model has a built-in ceiling: even a perfect 8/8 fit scores about 86.2%, so 100% never happens by design. The 8 checks are shown separately. If two pets tie, they are listed alphabetically by name.",
+      scoreNote: function (top) { return (top == null ? "Why do scores stop below 100%? " : "Your top score here is " + top.toFixed(1) + "%. Why not 100%? ") + "This model has a built-in ceiling: even a perfect 8/8 fit scores about 86.2%, so 100% never happens by design. 86.2% is the model's maximum, not necessarily your result. The 8 checks are shown separately. If two pets tie, they are listed alphabetically by name."; },
       staleNote: "Inputs changed — the result below is outdated. Tap 'Show top-3 matches' to re-run. Share is paused until you re-run.",
       guideNoDetailsNote: "The Guide could not apply details from your message, so the result below is your previous one, not a new result for that message. Set the inputs and re-run.",
       noResultYet: "No result yet — set the 8 inputs above (or tell the Guide your details), then tap 'Show top-3 matches'. No result is run on default settings for you.",
@@ -252,7 +253,7 @@
     },
     ur: {
       skip: "Asal content par jayen", language: "Zaban",
-      badge: "Open Agentic Web · browser ke andar demo · v1.2",
+      badge: "Open Agentic Web · browser ke andar demo · v1.2.1",
       lede: "Teen agents se baat karein: <b>Guide</b> route karta hai, <b>Match</b> 8 inputs se 12 sample pets mein se top-3 wajah ke saath deta hai, aur <b>Sponsor</b> 60%+ par meal eligibility samjhata hai. Sab kuch aap ke browser mein — <b>koi server, account, fee ya card nahi</b>, aur data device se bahar nahi jata.",
       simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
       simSmall: "Sirf demo hai — asal sponsor, payment, khana ya claim bilkul nahi hai.",
@@ -265,7 +266,7 @@
       quick4: "Hello, ye network kya hai?",
       chatLogLabel: "Agent se guftagu", chatLabel: "Guide Agent ke liye message",
       chatPh: "maslan: Bachon ke saath gentle pet chahiye", send: "Bhejen",
-      chatNote: "Chat sirf is device par save hoti hai (aakhri 50 messages) — koi server/account nahi. Purane messages usi zaban mein rehte hain jis mein likhe gaye thay.",
+      chatNote: "Chat sirf is device par save hoti hai (aakhri 50 messages) — koi server/account nahi. Zaban badalne se purane messages translate nahi hotay: woh bilkul waisay hi rehte hain jis zaban mein likhe gaye thay. Naye jawab chuni hui zaban mein aayenge.",
       clearChat: "Chat clear karein",
       matchH: "Match Agent — 8 inputs, 12 pets, top-3",
       matchIntro: "Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. % compatibility ka andaza hai, adoption kamyabi ki probability nahi.",
@@ -276,7 +277,8 @@
       labelKids: "3. Ghar mein bachay", kids0: "Koi nahi", kids1: "Baray bachay", kids2: "Chhotay bachay",
       labelExp: "4. Pet ka tajurba", exp0: "Pehla pet", exp1: "Kuch tajurba", exp2: "Tajurbay wala",
       labelHours: "5. Roz kitnay ghantay de sakte hain", labelBudget: "6. Budget (RM / mahina)",
-      labelKind: "7. Billi ya kutta?", kind0: "Dono theek hain", kind1: "Billi", kind2: "Kutta",
+      labelKind: "7. Billi ya kutta? (sakht filter)", kind0: "Dono theek hain (mix)", kind1: "Sirf billi", kind2: "Sirf kutta",
+      kindFilter: function (k) { return k === 1 ? "Sirf-billi filter ON hai — top-3 mein sirf billiyan hain. Kuttay bhi dekhne hon to 'Dono theek hain' chunein." : k === 2 ? "Sirf-kutta filter ON hai — top-3 mein sirf kuttay hain. Billiyan bhi dekhni hon to 'Dono theek hain' chunein." : "Species filter nahi laga — top-3 mein billiyan aur kuttay mix hain."; },
       labelAlone: "8. Roz pet kitnay ghantay akela rahega",
       showTop3: "Top-3 matches dikhayen",
       shareBtn: "Share link copy karein (doosray phone par wahi match)",
@@ -288,7 +290,7 @@
       sponsorH: "Sponsor Agent — 60%+ eligibility",
       sponsorIntro: "Eligibility 60% compatibility se shuru hoti hai. Aap ke current top match ki halat neeche hai; koi bhi pet aur % farzi tor par bhi test kar sakte hain.",
       sponsorStatusNone: "Abhi koi match nahi — pehle Match Agent chalayen, phir yahan apne top pet ki SIMULATED eligibility dekhen.",
-      sponsorStatusEligible: function (p) { return "Aap ka current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) 60%+ par hai — SIMULATED meal eligibility: HAAN. Asal sponsor, paisa, khana ya claim nahi hai."; },
+      sponsorStatusEligible: function (p) { return "Aap ka current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) 60%+ par hai — SIMULATED meal eligibility: HAAN. Asal sponsor, paisa, khana ya claim nahi hai." + (p.effectiveBand === "not-ready" ? " Lekin Match ne aap ki routine par 'ABHI TAYYAR NAHI' kaha hai — adopt se pehle roz/akela waqt theek karein; eligibility sirf score wala rule hai." : ""); },
       sponsorStatusNot: function (p) { return "Aap ka current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) ko 60% tak pohanchne ke liye aur " + (60 - p.compatibilityPercent).toFixed(1) + " points chahiye — SIMULATED meal eligibility: NAHI. Asal sponsor, paisa, khana ya claim nahi hai."; },
       sponsorStatusStale: "Aakhri result ke baad inputs badal gaye hain, is liye woh result purana hai. Pehle Match dobara chalayen — sponsor halat phir naye top pet par hogi.",
       sponsorSimTitle: "SIMULATED — NAKLI / DEMO",
@@ -296,7 +298,7 @@
       manualNote: "Sirf farzi check hai: koi pet chunein aur koi % likh kar 60% wala rule dekhen. Ye aap ka asal match result nahi hai aur usay badalta bhi nahi.",
       manualResult: "Farzi check ka result (aap ka match nahi):",
       sponsorError: "Pehle 0 se 100 ke darmiyan % likhen — khali khana 0% nahi mana jata.",
-      scoreNote: "Sab se zyada score 86.2% kyun, 100% kyun nahi? Is model ki had pehle se tay hai: perfect 8/8 fit par bhi takreeban 86.2% aata hai, 100% design mein hai hi nahi. 8 checks alag dikhaye gaye hain. Do pets barabar hon to naam ke alphabetical order mein aate hain.",
+      scoreNote: function (top) { return (top == null ? "Score 100% tak kyun nahi jata? " : "Aap ka sab se zyada score yahan " + top.toFixed(1) + "% hai. 100% kyun nahi? ") + "Is model ki had pehle se tay hai: perfect 8/8 fit par bhi takreeban 86.2% aata hai, 100% design mein hai hi nahi. 86.2% model ki zyada se zyada had hai, zaroori nahi aap ka result bhi wahi ho. 8 checks alag dikhaye gaye hain. Do pets barabar hon to naam ke alphabetical order mein aate hain."; },
       staleNote: "Inputs badal gaye hain — neeche wala result purana hai. 'Top-3 matches dikhayen' dabaa kar dobara chalain. Dobara chalane tak share band hai.",
       guideNoDetailsNote: "Guide aap ke message se details apply nahi kar saka, is liye neeche wala result purana hai, is message ka naya result nahi. Inputs set karke dobara chalain.",
       noResultYet: "Abhi koi result nahi — upar 8 inputs set karein (ya Guide ko apni details likhen), phir 'Top-3 matches dikhayen' dabain. Default setting par khud result nahi chalaya jata.",
@@ -473,12 +475,13 @@
     err.hidden = true;
     addMsg(t().you, text, "user");
     if (exampleNote) addMsg("🧭 Guide Agent", exampleNote, "agent");
-    var r = A.handleMessage("guide", { message: text, lang: lang });
+    var r = A.handleMessage("guide", { message: text, lang: lang, currentInputs: readInputs() });
     addMsg("🧭 Guide Agent → " + r.route, r.reply, "agent");
     if (r.route === "match") {
-      if (r.detailsApplied && r.parsedInputs) {
-        Object.keys(r.parsedInputs).forEach(function (k) {
-          var el = document.getElementById(k); if (el) el.value = r.parsedInputs[k];
+      if (r.detailsApplied && (r.finalInputs || r.parsedInputs)) {
+        var applyInputs = r.finalInputs || r.parsedInputs;
+        Object.keys(applyInputs).forEach(function (k) {
+          var el = document.getElementById(k); if (el) el.value = applyInputs[k];
         });
         matchReady = true;
         if (runMatch()) saveInputs();
@@ -555,9 +558,13 @@
     document.getElementById("staleNote").hidden = true;
     document.getElementById("shareBtn").disabled = false;
   }
+  function renderScoreNote(topPercent) {
+    document.getElementById("scoreNote").textContent = t().scoreNote(topPercent);
+  }
   function renderNoResult() {
     document.getElementById("matchResults").innerHTML =
       '<p class="muted">' + esc(t().noResultYet) + "</p>";
+    renderScoreNote(null);
     renderSponsorStatus();
   }
   function runMatch() {
@@ -569,10 +576,14 @@
       return null;
     }
     errEl.hidden = true;
-    var top = A.handleMessage("match", { inputs: readInputs(), lang: lang }).topThree;
-    lastTop = top; lastRunInputs = JSON.stringify(readInputs()); clearStale();
+    var inputsNow = readInputs();
+    var top = A.handleMessage("match", { inputs: inputsNow, lang: lang }).topThree;
+    lastTop = top; lastRunInputs = JSON.stringify(inputsNow); clearStale();
     renderSponsorStatus();
-    document.getElementById("matchResults").innerHTML = top.map(function (p, i) {
+    renderScoreNote(top.length ? top[0].compatibilityPercent : null);
+    document.getElementById("matchResults").innerHTML =
+      '<p class="warning" style="grid-column:1/-1"><b>' + esc(t().kindFilter(inputsNow.preferredKind)) + "</b></p>" +
+      top.map(function (p, i) {
       return '<article class="card"><div class="emoji" aria-hidden="true">' + p.emoji + '</div><h3>#' + (i + 1) + " " + esc(p.name) + " · " + esc(p.kindLabel) + '</h3>' +
         '<p class="muted">' + esc(p.trait) + " · " + esc(t().estCost(p)) + "</p>" +
         '<div class="score">' + p.compatibilityPercent.toFixed(1) + '%</div>' +

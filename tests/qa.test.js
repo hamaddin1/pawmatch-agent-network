@@ -109,8 +109,9 @@ check("pet ids unique", new Set(A.PETS.map(p => p.id)).size === 12);
 check("every pet has alone tolerance", A.PETS.every(p => p.aloneTol > 0));
 const catOnly = A.matchPets(Object.assign({}, apartment, { preferredKind: 1 }), 12);
 check("cat preference: top-3 all cats", catOnly.slice(0, 3).every(p => p.kind === "Cat"));
-check("cat preference penalises dogs", catOnly.find(p => p.petId === "tommy").compatibilityPercent <
-  A.matchPets(apartment, 12).find(p => p.petId === "tommy").compatibilityPercent);
+check("cat preference penalises a dog in single-pet score", A.scorePet(A.PETS.find(p => p.id === "tommy"),
+  Object.assign({}, apartment, { preferredKind: 1 })).compatibilityPercent <
+  A.scorePet(A.PETS.find(p => p.id === "tommy"), apartment).compatibilityPercent);
 const dogOnly = A.matchPets(Object.assign({}, yard, { preferredKind: 2 }), 12);
 check("dog preference: top-3 all dogs", dogOnly.slice(0, 3).every(p => p.kind === "Dog"));
 check("alone time hurts low-tolerance pet (Raja)",
@@ -145,7 +146,7 @@ for (let i = 0; i < 5000; i++) A.matchPets(apartment);
 const matchMs = Date.now() - t0;
 check("speed: 5000 matches (12 pets) under 500ms (took " + matchMs + "ms)", matchMs < 500);
 const totalBytes = ["index.html","runtime.js","agents.json"].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-check("page weight under 100KB incl. guide parsing + 2 languages + tabs (is " + totalBytes + " bytes)", totalBytes < 100000);
+check("page weight under 105KB incl. guide parsing + 2 languages + tabs + filter/gate (is " + totalBytes + " bytes)", totalBytes < 105000);
 
 // --- Kami audit 23 Dec 2026: data-save + multi-device share ---
 check("persistence: inputs saved to localStorage", /localStorage\.setItem\(SAVE_KEY/.test(html));
@@ -351,7 +352,7 @@ check("sponsor panel: current top match status eligible/not, SIMULATED both lang
 check("sponsor panel: matchReady only from real match (submit/preset/restored/shared)",
   /matchReady = true; if \(runMatch\(\)\) saveInputs\(\);/.test(html) &&
   (html.match(/matchReady = true; return true;/g) || []).length === 2 &&
-  /lastTop = top; lastRunInputs = JSON\.stringify\(readInputs\(\)\); clearStale\(\);\s*renderSponsorStatus\(\);/.test(html));
+  /lastTop = top; lastRunInputs = JSON\.stringify\(inputsNow\); clearStale\(\);\s*renderSponsorStatus\(\);/.test(html));
 
 // Functional: run the real openPanel/setActive code against a stub DOM.
 (function () {
@@ -403,9 +404,10 @@ check("report: guide parses dog/house/kids/budget/calm from message",
   reportGuide.parsedInputs.preferredKind === 2 && reportGuide.parsedInputs.home === 1 &&
   reportGuide.parsedInputs.kids === 2 && reportGuide.parsedInputs.budgetRMPerMonth === 200 &&
   reportGuide.parsedInputs.activity === 0 && reportGuide.detailsApplied === true);
-check("report: guide reply lists what was applied + unmentioned keep previous",
+check("report: guide reply lists what was applied + full request resets unmentioned",
   /pet: dog/.test(reportGuide.reply) && /budget: RM200\/month/.test(reportGuide.reply) &&
-  /did not mention keeps its previous\/default/.test(reportGuide.reply));
+  /new full request/.test(reportGuide.reply) && /reset to defaults/.test(reportGuide.reply) &&
+  /Current 8 settings:/.test(reportGuide.reply));
 check("report: parsed details change result away from default cats",
   A.matchPets(Object.assign({}, apartment, reportGuide.parsedInputs), 3)[0].kind === "Dog");
 const noDetails = A.guideRoute("mujhe pet chahiye", "ur");
@@ -434,9 +436,9 @@ check("report: daily hours and alone hours parsed separately",
 check("report: unstated details are not guessed",
   Object.keys(A.parseGuideDetails("billi chahiye")).join(",") === "preferredKind" &&
   A.parseGuideDetails("budget 99999").budgetRMPerMonth === undefined);
-check("report: UI applies parsed Guide inputs then runs match",
-  /r\.detailsApplied && r\.parsedInputs/.test(html) &&
-  /el\.value = r\.parsedInputs\[k\]/.test(html) &&
+check("report: UI applies Guide finalInputs then runs match",
+  /r\.detailsApplied && \(r\.finalInputs \|\| r\.parsedInputs\)/.test(html) &&
+  /el\.value = applyInputs\[k\]/.test(html) &&
   /guideNoDetailsNote/.test(html));
 check("report: fresh load runs no default result and no phantom sponsor result",
   /else renderNoResult\(\);/.test(html) && /if \(manualChecked\) runSponsor\(\);/.test(html) &&
@@ -565,9 +567,9 @@ check("budgetfix: own validation still rejects empty/RM0/negative/too-big",
 
 // --- small leftover fixes: version, kids assumption, examples, panel
 //     persistence, distinct Talk buttons ---
-check("smallfix: UI badge v1.2 both languages + static, no v1.1 badge",
-  html.includes("browser-local demo · v1.2") && html.includes("browser ke andar demo · v1.2") &&
-  !html.includes("v1.1"));
+check("smallfix: UI badge v1.2.1 both languages + static, no v1.1/v1.2 badge",
+  html.includes("browser-local demo · v1.2.1") && html.includes("browser ke andar demo · v1.2.1") &&
+  !html.includes('demo · v1.2"') && !html.includes("v1.1"));
 check("smallfix: manifest version 1.2.0 consistent agents.json + runtime",
   manifest.manifestVersion === "1.2.0" && A.MANIFEST.manifestVersion === "1.2.0" &&
   runtimeSrc.includes("browser runtime (v1.2.0)"));
@@ -644,6 +646,92 @@ check("smallfix: Talk buttons visible text distinct per agent both languages",
   /esc\(talkLabel\) \+ '<\/button>/.test(html) && !html.includes("talkToAgent") &&
   /"Talk to " \+ a\.name/.test(html) && /a\.name \+ " se baat karein"/.test(html) &&
   /aria-label="' \+ esc\(talkLabel\)/.test(html));
+
+// --- smallfix2: hard species filter, dynamic score note, readiness gate,
+//     Guide full-vs-partial requests, chat language note ---
+const dogScenario = { home: 1, activity: 0, kids: 2, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 200, preferredKind: 2, aloneHoursPerDay: 4 };
+check("filter: Dog top-3 are dogs only (no cat at #3)", A.matchPets(dogScenario).every(p => p.kind === "Dog"));
+check("filter: Cat top-3 are cats only", A.matchPets(Object.assign({}, dogScenario, { preferredKind: 1 })).every(p => p.kind === "Cat"));
+check("filter: Cat/Dog pools are the 6 of that kind, Either pool is all 12 mixed",
+  catOnly.length === 6 && catOnly.every(p => p.kind === "Cat") &&
+  dogOnly.length === 6 && dogOnly.every(p => p.kind === "Dog") &&
+  A.matchPets(apartment, 12).length === 12 &&
+  new Set(A.matchPets(apartment, 12).map(p => p.kind)).size === 2);
+check("filter: explanation says hard filter on, both languages",
+  A.matchPets(dogScenario)[0].reasons.some(r => /dog-only filter is on/.test(r)) &&
+  A.matchPets(dogScenario, 3, "ur")[0].reasons.some(r => /sirf kutta wala sakht filter/.test(r)) &&
+  A.matchPets(Object.assign({}, dogScenario, { preferredKind: 1 }), 3, "ur")[0].reasons.some(r => /sirf billi wala sakht filter/.test(r)));
+check("filter: UI labels + banner say Cat only/Dog only, both languages",
+  html.includes("Cat only") && html.includes("Dog only") && html.includes("Sirf billi") && html.includes("Sirf kutta") &&
+  html.includes("Dog-only filter is ON") && html.includes("Sirf-kutta filter ON hai") &&
+  html.includes("No species filter") && html.includes("Species filter nahi laga") &&
+  /kindFilter\(inputsNow\.preferredKind\)/.test(html));
+const guideDog = A.guideRoute("gentle dog chahiye, house, kids, budget 200", "ur");
+check("filter: Guide-parsed dog request yields dogs only",
+  A.matchPets(guideDog.finalInputs).every(p => p.kind === "Dog"));
+check("scoreNote: dynamic actual top score, 86.2 only as model maximum, both languages",
+  html.includes('id="scoreNote"') && !html.includes('data-i18n="scoreNote"') &&
+  !html.includes("Why is the top score 86.2%") &&
+  html.includes("Your top score here is ") && html.includes("Aap ka sab se zyada score yahan ") &&
+  html.includes("86.2% is the model's maximum, not necessarily your result") &&
+  html.includes("86.2% model ki zyada se zyada had hai, zaroori nahi aap ka result bhi wahi ho") &&
+  /renderScoreNote\(top\.length \? top\[0\]\.compatibilityPercent : null\)/.test(html) &&
+  /renderScoreNote\(null\)/.test(html));
+const zeroHours = A.matchPets(Object.assign({}, apartment, { hoursPerDay: 0 }));
+eq("gate: 0h/day Milo score unchanged 79.5", zeroHours[0].compatibilityPercent, 79.5);
+check("gate: 0h/day is Not ready yet, no strong wording, EN+UR",
+  zeroHours[0].effectiveBand === "not-ready" && zeroHours[0].readiness === "not-ready" &&
+  /Not ready yet/.test(zeroHours[0].summary) && !/strong/i.test(zeroHours[0].summary) &&
+  /Not ready yet/.test(zeroHours[0].warnings[0]) &&
+  /Abhi tayyar nahi/.test(A.matchPets(Object.assign({}, apartment, { hoursPerDay: 0 }), 3, "ur")[0].summary) &&
+  !/mazboot/i.test(A.matchPets(Object.assign({}, apartment, { hoursPerDay: 0 }), 3, "ur")[0].summary));
+check("gate: alone 10h and 16h all not-ready; alone 8h still ready",
+  A.matchPets(Object.assign({}, apartment, { aloneHoursPerDay: 10 })).every(p => p.effectiveBand === "not-ready") &&
+  A.matchPets(Object.assign({}, apartment, { aloneHoursPerDay: 16 })).every(p => p.effectiveBand === "not-ready") &&
+  A.matchPets(Object.assign({}, apartment, { aloneHoursPerDay: 8 })).every(p => p.effectiveBand !== "not-ready"));
+check("gate: presets unchanged (apartment/yard strong 86.2, weak score 26.7)",
+  topA[0].effectiveBand === "strong" && topA[0].compatibilityPercent === 86.2 &&
+  topY[0].effectiveBand === "strong" && topY[0].compatibilityPercent === 86.2 &&
+  A.matchPets(weak)[0].compatibilityPercent === 26.7);
+check("gate: sponsor status warns not-ready despite eligibility, both languages",
+  html.includes("But Match says NOT READY YET") && html.includes("ABHI TAYYAR NAHI") &&
+  /p\.effectiveBand === "not-ready"/.test(html));
+const prevSettings = { home: 2, activity: 2, kids: 1, experience: 2, hoursPerDay: 5, budgetRMPerMonth: 250, preferredKind: 1, aloneHoursPerDay: 3 };
+const fullReq = A.guideRoute("gentle dog chahiye, house, kids, budget 200", "ur", prevSettings);
+check("guide full: 3+ details reset unmentioned to defaults, not previous",
+  fullReq.requestMode === "full" && fullReq.resetToDefaults === true &&
+  fullReq.finalInputs.experience === 0 && fullReq.finalInputs.hoursPerDay === 3 &&
+  fullReq.finalInputs.aloneHoursPerDay === 4 && fullReq.finalInputs.preferredKind === 2 &&
+  fullReq.finalInputs.budgetRMPerMonth === 200 && fullReq.finalInputs.home === 1);
+check("guide full: reply says reset + lists all 8 current settings, EN+UR",
+  /nayi mukammal request/.test(fullReq.reply) && /default par reset/.test(fullReq.reply) &&
+  /current 8 settings/.test(fullReq.reply) && fullReq.currentSettings.split("; ").length === 8 &&
+  /new full request/.test(A.guideRoute("gentle dog, house, kids, budget 200", "en", prevSettings).reply) &&
+  /Current 8 settings:/.test(A.guideRoute("gentle dog, house, kids, budget 200", "en", prevSettings).reply));
+const partialReq = A.guideRoute("budget 200 kar do", "ur", prevSettings);
+check("guide partial: 1 detail keeps other settings + lists all 8, EN+UR",
+  partialReq.requestMode === "partial" && partialReq.resetToDefaults === false &&
+  partialReq.finalInputs.budgetRMPerMonth === 200 && partialReq.finalInputs.home === 2 &&
+  partialReq.finalInputs.kids === 1 && partialReq.finalInputs.activity === 2 &&
+  partialReq.finalInputs.preferredKind === 1 &&
+  /chhoti tabdeeli/.test(partialReq.reply) && partialReq.currentSettings.split("; ").length === 8 &&
+  /small change/.test(A.guideRoute("budget 200", "en", prevSettings).reply));
+check("guide threshold: 2 details partial, 3 details full",
+  A.guideRoute("dog, budget 200", "en", prevSettings).requestMode === "partial" &&
+  A.guideRoute("dog, house, budget 200", "en", prevSettings).requestMode === "full" &&
+  A.guideRoute("dog, house, budget 200", "en", prevSettings).finalInputs.kids === 0);
+check("guide UI: passes current inputs and applies finalInputs",
+  /currentInputs: readInputs\(\)/.test(html) && /r\.finalInputs \|\| r\.parsedInputs/.test(html));
+check("guide example: cat example final inputs stay the preset scenario",
+  JSON.stringify(A.guideRoute("I want a cat for my apartment", "en",
+    { home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150, preferredKind: 1, aloneHoursPerDay: 4 }).finalInputs) ===
+  JSON.stringify({ home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150, preferredKind: 1, aloneHoursPerDay: 4 }));
+check("chat note: language switch does not translate old messages, both languages (point 5 kept)",
+  html.includes("Changing language does not translate older messages: they stay exactly as written") &&
+  html.includes("Zaban badalne se purane messages translate nahi hotay") &&
+  html.includes("New replies use the language you pick") &&
+  html.includes("Naye jawab chuni hui zaban mein aayenge"));
+
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);

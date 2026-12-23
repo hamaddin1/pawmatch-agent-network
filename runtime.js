@@ -121,7 +121,7 @@
         pet.careHrs + " ghantay/roz dekh-bhaal chahiye, aap ke paas " + user.hoursPerDay + " ghantay/roz hain"],
       [features[5] >= 0.99, "aap ka tajurba is pet ke liye kaafi hai", "zyada tajurbay walay malik ki zaroorat hai"],
       [features[6] >= 0.99,
-        user.preferredKind === 0 ? "aap " + kindUr + " ke liye bhi tayyar hain" : "aap ki " + kindUr + " pasand se milta hai",
+        user.preferredKind === 0 ? "aap " + kindUr + " ke liye bhi tayyar hain" : "sirf " + kindUr + " wala sakht filter laga hai, is liye " + pet.name + " dikhaya gaya",
         "aap ne " + wantUr + " manga tha, " + pet.name + " " + kindUr + " hai"],
       [features[7] >= 0.99,
         "akela waqt aap ke " + user.aloneHoursPerDay + " ghantay/roz ke andar hai (bardasht " + pet.aloneTol + " ghantay)",
@@ -138,7 +138,7 @@
         "needs " + pet.careHrs + "h/day care, you have " + user.hoursPerDay + "h/day"],
       [features[5] >= 0.99, "your experience fits this pet", "needs a more experienced owner"],
       [features[6] >= 0.99,
-        user.preferredKind === 0 ? "you are open to a " + pet.kind.toLowerCase() : "matches your " + pet.kind.toLowerCase() + " preference",
+        user.preferredKind === 0 ? "you are open to a " + pet.kind.toLowerCase() : "shown because your " + pet.kind.toLowerCase() + "-only filter is on",
         "you asked for a " + (user.preferredKind === 1 ? "cat" : "dog") + ", " + pet.name + " is a " + pet.kind.toLowerCase()],
       [features[7] >= 0.99,
         "comfortable alone for your " + user.aloneHoursPerDay + "h/day (tolerates " + pet.aloneTol + "h)",
@@ -182,6 +182,20 @@
     const pet = scored.pet;
     const notes = explain(pet, user, fitFeatures(pet, user), lang);
     const passed = notes.reasons.length;
+    // Readiness gate: 0 daily hours, or alone >2h beyond tolerance, must
+    // never read as "strong match". Score unchanged; label says not ready.
+    const noTime = user.hoursPerDay <= 0;
+    const tooAlone = user.aloneHoursPerDay > pet.aloneTol + 2;
+    const gate = !(noTime || tooAlone) ? null : lang === "ur"
+      ? "Abhi tayyar nahi: " + (noTime
+          ? "aap ke paas roz 0 ghantay hain, " + pet.name + " ko " + pet.careHrs + " ghantay/roz dekh-bhaal chahiye."
+          : pet.name + " roz " + user.aloneHoursPerDay + " ghantay akela rahega, bardasht sirf ~" + pet.aloneTol + " ghantay hai.")
+        + " Score sirf model ka andaza hai — is routine ke saath adopt na karein."
+      : "Not ready yet: " + (noTime
+          ? "you have 0h/day to give, and " + pet.name + " needs " + pet.careHrs + "h/day care."
+          : pet.name + " would be alone " + user.aloneHoursPerDay + "h/day, but only tolerates about " + pet.aloneTol + "h.")
+        + " The score is only the model estimate — do not adopt with this routine.";
+    if (gate) notes.warnings.unshift(gate);
     return {
       petId: pet.id, name: pet.name, kind: pet.kind,
       kindLabel: lang === "ur" ? (KIND_UR[pet.kind] || pet.kind) : pet.kind,
@@ -190,8 +204,13 @@
       mealRM: pet.mealRM,
       compatibilityPercent: scored.percent,
       band: bandFor(scored.percent),
+      readiness: gate ? "not-ready" : "ready",
+      effectiveBand: gate ? "not-ready" : bandFor(scored.percent),
       checksPassed: passed, checksTotal: FEATURE_KEYS.length,
-      summary: lang === "ur"
+      summary: gate
+        ? gate + (lang === "ur" ? " (" + scored.percent.toFixed(1) + "% score ke bawajood abhi adopt karna theek nahi.)"
+                                : " (Despite the " + scored.percent.toFixed(1) + "% score, adopting now would not be right.)")
+        : lang === "ur"
         ? (notes.warnings.length
           ? pet.name + " ka score " + BAND_UR[bandFor(scored.percent)] + " hai (" + FEATURE_KEYS.length + " mein se " + passed +
             " check pass), lekin ek khayal bhi hai: " + notes.warnings[0] + "."
@@ -213,7 +232,10 @@
     lang = normLang(lang);
     const user = clampInputs(rawInput); // clamp once, not once per pet
     const n = limit === undefined ? 3 : Math.max(1, Math.min(PETS.length, Math.floor(limit) || 3));
-    return PETS.map(function (pet) { return scoreOnly(pet, user); })
+    // Species choice is a HARD filter: Cat/Dog only that kind, Either mixes.
+    const wantKind = user.preferredKind === 1 ? "Cat" : user.preferredKind === 2 ? "Dog" : null;
+    const pool = wantKind ? PETS.filter(function (p) { return p.kind === wantKind; }) : PETS;
+    return pool.map(function (pet) { return scoreOnly(pet, user); })
       .sort(function (a, b) { return b.percent - a.percent || a.pet._rank - b.pet._rank; })
       .slice(0, n)
       .map(function (scored) { return present(scored, user, lang); });
@@ -337,7 +359,17 @@
     });
   }
 
-  function guideRoute(message, lang) {
+  const DEFAULT_INPUTS = { home: 0, activity: 0, kids: 0, experience: 0,
+    hoursPerDay: 3, budgetRMPerMonth: 150, preferredKind: 0, aloneHoursPerDay: 4 };
+  function settingsLabels(u, lang) {
+    const L = APPLIED_LABELS[lang];
+    return [L.home[u.home], L.activity[u.activity], L.kids[u.kids], L.experience[u.experience],
+      (lang === "ur" ? "roz ka waqt: " : "daily time: ") + u.hoursPerDay + (lang === "ur" ? " ghantay" : "h"),
+      "budget: RM" + u.budgetRMPerMonth + (lang === "ur" ? "/mahina" : "/month"),
+      L.preferredKind[u.preferredKind],
+      (lang === "ur" ? "akela waqt: " : "alone time: ") + u.aloneHoursPerDay + (lang === "ur" ? " ghantay/roz" : "h/day")];
+  }
+  function guideRoute(message, lang, currentInputs) {
     lang = normLang(lang);
     const text = String(message || "").toLowerCase().trim();
     const ur = lang === "ur";
@@ -378,11 +410,26 @@
       : "";
     if (MATCH_RE.test(text) || keys.length) {
       const labels = appliedLabels(parsed, lang);
+      // 3+ stated details = NEW full request (unmentioned reset to
+      // defaults); 1-2 = small change (others kept). Reply always lists
+      // all 8 current settings so nothing is kept unnoticed.
+      const full = keys.length >= 3;
+      const finalInputs = Object.assign({}, full ? DEFAULT_INPUTS : clampInputs(currentInputs || DEFAULT_INPUTS), parsed);
+      const settings = settingsLabels(finalInputs, lang).join("; ");
       return { route: "match", confidence: 0.9, parsedInputs: parsed, appliedKeys: keys,
         appliedLabels: labels, detailsApplied: keys.length > 0, kidsAssumed: kidsAssumed,
+        requestMode: keys.length ? (full ? "full" : "partial") : "none",
+        resetToDefaults: full && keys.length > 0, finalInputs: keys.length ? finalInputs : null,
+        currentSettings: settings,
         reply: keys.length
-          ? (ur ? "Aap ke message se ye details apply kar di hain: " + labels.join("; ") + ". Match panel mein result inhi par bana hai. Jo details aap ne nahi batayin woh purani/default setting par hain — inputs check karke ghalat ho to badal kar dobara chalain."
-                : "I applied these details from your message: " + labels.join("; ") + ". The Match result uses them. Anything you did not mention keeps its previous/default setting — check the inputs and re-run if anything is wrong.") + kidsNote
+          ? (ur ? "Aap ke message se ye details apply kar di hain: " + labels.join("; ") + ". "
+                  + (full ? "Ye nayi mukammal request lagti hai, is liye jo details nahi batayin woh purani settings ki jagah default par reset kar di hain."
+                          : "Ye chhoti tabdeeli lagti hai, is liye baaki settings waisi hi rakhi hain.")
+                  + " Ab current 8 settings ye hain: " + settings + ". Result par bharosa karne se pehle inhein check kar lein — ghalat ho to Match mein badal kar dobara chalain."
+                : "I applied these details from your message: " + labels.join("; ") + ". "
+                  + (full ? "This looks like a new full request, so anything you did not mention was reset to defaults instead of keeping your previous settings."
+                          : "This looks like a small change, so your other settings were kept.")
+                  + " Current 8 settings: " + settings + ". Check them before trusting the result — change anything wrong in Match and re-run.") + kidsNote
           : (ur ? "Aap ke message se saaf details (ghar, bachay, budget, billi/kutta) parh nahi sakin, is liye details apply nahi huin aur default setting par khud result nahi chalaya. Match panel khul raha hai — 8 inputs set karke 'Top-3 matches dikhayen' dabain."
                 : "I could not safely read details (home, kids, budget, cat/dog) from that message, so no details were applied and I did not run a result on default settings. Opening Match — set the 8 inputs, then tap 'Show top-3 matches'.") };
     }
@@ -391,7 +438,7 @@
 
   function handleMessage(agentId, payload) {
     const data = payload || {};
-    if (agentId === "guide") return Object.assign({ agent: "guide" }, guideRoute(data.message, data.lang));
+    if (agentId === "guide") return Object.assign({ agent: "guide" }, guideRoute(data.message, data.lang, data.currentInputs || data.inputs));
     if (agentId === "match") {
       const topThree = matchPets(data.inputs || data, 3, data.lang);
       return { agent: "match", topThree: topThree, reply: normLang(data.lang) === "ur" ? "Sab se achha match: " + topThree[0].name + " (" + topThree[0].compatibilityPercent.toFixed(1) + "% compatibility ka andaza)." : "Top match: " + topThree[0].name + " (" + topThree[0].compatibilityPercent.toFixed(1) + "% compatibility estimate)." };
@@ -403,7 +450,7 @@
   return {
     MANIFEST: MANIFEST, MODEL: MODEL, PETS: PETS, SPONSOR_THRESHOLD: SPONSOR_THRESHOLD,
     FEATURE_KEYS: FEATURE_KEYS, SUPPORTED_LANGUAGES: ["en", "ur"], DEFAULT_LANGUAGE: "en",
-    clampInputs: clampInputs, scorePet: scorePet, matchPets: matchPets,
+    clampInputs: clampInputs, DEFAULT_INPUTS: DEFAULT_INPUTS, scorePet: scorePet, matchPets: matchPets,
     sponsorEligibility: sponsorEligibility, guideRoute: guideRoute, parseGuideDetails: parseGuideDetails, handleMessage: handleMessage
   };
 });
