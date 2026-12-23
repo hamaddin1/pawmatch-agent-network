@@ -36,7 +36,7 @@
   const FEATURE_LABELS = {
     en: { home: "Home", activity: "Energy", kids: "Kids", budget: "Budget",
       time: "Daily time", experience: "Experience", kind: "Cat or dog", alone: "Alone time" },
-    ur: { home: "Ghar", activity: "Sargarmi", kids: "Bachay", budget: "Budget",
+    ur: { home: "Ghar", activity: "Sargarmi", kids: "Bachay", budget: "Mahina budget",
       time: "Roz ka waqt", experience: "Tajurba", kind: "Billi ya kutta", alone: "Akela waqt" }
   };
   const KIND_UR = { Cat: "Billi", Dog: "Kutta" };
@@ -192,10 +192,14 @@
       band: bandFor(scored.percent),
       checksPassed: passed, checksTotal: FEATURE_KEYS.length,
       summary: lang === "ur"
-        ? pet.name + " " + BAND_UR[bandFor(scored.percent)] + " fit hai: " + FEATURE_KEYS.length + " mein se " + passed +
-          " check pass" + (notes.warnings.length ? "; khayal: " + notes.warnings[0] + "." : ".")
-        : pet.name + " is a " + bandFor(scored.percent) + " fit: " + passed + " of " + FEATURE_KEYS.length +
-          " checks pass" + (notes.warnings.length ? "; watch: " + notes.warnings[0] + "." : "."),
+        ? (notes.warnings.length
+          ? pet.name + " ka score " + BAND_UR[bandFor(scored.percent)] + " hai (" + FEATURE_KEYS.length + " mein se " + passed +
+            " check pass), lekin ek khayal bhi hai: " + notes.warnings[0] + "."
+          : pet.name + " " + BAND_UR[bandFor(scored.percent)] + " fit hai: " + FEATURE_KEYS.length + " mein se " + passed + " check pass.")
+        : (notes.warnings.length
+          ? pet.name + " has a " + bandFor(scored.percent) + " score (" + passed + " of " + FEATURE_KEYS.length +
+            " checks pass), but there is a watch-out: " + notes.warnings[0] + "."
+          : pet.name + " is a " + bandFor(scored.percent) + " fit: " + passed + " of " + FEATURE_KEYS.length + " checks pass."),
       reasons: notes.reasons, warnings: notes.warnings, breakdown: notes.breakdown
     };
   }
@@ -218,7 +222,9 @@
   function sponsorEligibility(petId, compatibilityPercent, lang) {
     lang = normLang(lang);
     const pet = PET_BY_ID.get(String(petId || "").toLowerCase()) || null;
-    const pct = clampNumber(compatibilityPercent, 0, 100, 0);
+    const pctInvalid = compatibilityPercent === "" || compatibilityPercent === null ||
+      compatibilityPercent === undefined || !Number.isFinite(Number(compatibilityPercent));
+    const pct = pctInvalid ? 0 : clampNumber(compatibilityPercent, 0, 100, 0);
     const eligible = Boolean(pet) && pct >= SPONSOR_THRESHOLD;
     const gap = Math.round(Math.max(0, SPONSOR_THRESHOLD - pct) * 10) / 10;
     return {
@@ -228,38 +234,151 @@
       thresholdPercent: SPONSOR_THRESHOLD,
       gapPercent: gap,
       eligible: eligible,
+      invalid: pctInvalid,
       simulated: true,
       simulatedMealRM: eligible ? pet.mealRM : 0,
-      reply: lang === "ur"
+      reply: pctInvalid
+        ? (lang === "ur"
+          ? "SIMULATED: % khana khali ya ghalat hai — 0 se 100 ke darmiyan number likhen, phir check karein. Khali ko 0% nahi mana gaya."
+          : "SIMULATED: the % box is empty or invalid — enter a number from 0 to 100, then check. Empty was not treated as 0%.")
+        : lang === "ur"
         ? (!pet
           ? "SIMULATED: ye pet nahi mila, is liye simulated meal eligibility nahi dikhayi ja sakti."
           : eligible
             ? "SIMULATED: " + pet.name + " " + pct.toFixed(1) + "% par hai (60%+), is liye ye demo RM" + pet.mealRM + " ka simulated sponsor meal dikhata hai. Asal sponsor, payment, khana ya claim maujood nahi."
-            : "SIMULATED: " + pet.name + " " + pct.toFixed(1) + "% par hai, 60% had se " + gap.toFixed(1) + " points neeche, is liye is dafa simulated sponsor meal eligible nahi.")
+            : "SIMULATED: " + pet.name + " " + pct.toFixed(1) + "% par hai; 60% tak pohanchne ke liye aur " + gap.toFixed(1) + " points chahiye, is liye is dafa simulated sponsor meal eligible nahi.")
         : (!pet
           ? "SIMULATED: I could not find that pet, so no simulated meal eligibility can be shown."
           : eligible
             ? "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "% (60%+), so this demo shows a simulated RM" + pet.mealRM + " sponsor meal. No real sponsor, payment, meal, or claim exists."
-            : "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "%, " + gap.toFixed(1) + " points below the 60% threshold, so no simulated sponsor meal is eligible this time.")
+            : "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "%; it needs " + gap.toFixed(1) + " more points to reach 60%, so no simulated sponsor meal is eligible this time.")
     };
   }
 
-  const SPONSOR_RE = /sponsor|meal|khana|eligib|fund|paisa|payment|claim|60/;
+  const SPONSOR_RE = /sponsor|meal|eligib|khana milega|claim kaise/;
   const MATCH_RE = new RegExp(
-    "pet|cat|dog|billi|kutta|match|adopt|apartment|ghar|bach|kid|budget|alone|akela|senior|shy|" +
+    "pet|cat|dog|billi|kutta|match|adopt|apartment|flat|yard|bach|kid|children|budget|senior|shy|chahiye|dhoond|gentle|narm|" +
     PETS.map(function (p) { return p.name.toLowerCase(); }).join("|")
   );
 
+  // Guide detail parsing: only details stated clearly in the message are
+  // applied. Anything not mentioned is never guessed — the UI keeps the
+  // previous/default input and the reply says so plainly.
+  const APPLIED_LABELS = {
+    en: { home: ["home: apartment", "home: house", "home: house + yard"],
+      activity: ["activity: calm", "activity: moderate", "activity: very active"],
+      kids: ["kids: none", "kids: older kids", "kids: young kids"],
+      experience: ["experience: first pet", "experience: some", "experience: experienced"],
+      preferredKind: ["pet: either", "pet: cat", "pet: dog"] },
+    ur: { home: ["ghar: apartment", "ghar: ghar", "ghar: ghar + yard"],
+      activity: ["sargarmi: pur-sukoon", "sargarmi: darmiyani", "sargarmi: bohat sargarm"],
+      kids: ["bachay: koi nahi", "bachay: baray bachay", "bachay: chhotay bachay"],
+      experience: ["tajurba: pehla pet", "tajurba: kuch", "tajurba: tajurbay wala"],
+      preferredKind: ["pet: dono theek", "pet: billi", "pet: kutta"] }
+  };
+  function negated(text, words) {
+    const w = "(" + words + ")";
+    return new RegExp("\\b" + w + "\\b[^.!?]{0,25}\\b(nahi|nahin)\\b").test(text) ||
+      new RegExp("\\b(no|not|never|don't want|do not want|dont want)\\b[^.!?]{0,15}\\b" + w + "\\b").test(text);
+  }
+  function parseGuideDetails(message) {
+    const text = String(message || "").toLowerCase();
+    const out = {};
+    const catNeg = negated(text, "cat|billi"), dogNeg = negated(text, "dog|kutta");
+    const catPos = /\b(cat|billi)\b/.test(text) && !catNeg;
+    const dogPos = /\b(dog|kutta)\b/.test(text) && !dogNeg;
+    if (catPos && !dogPos) out.preferredKind = 1;
+    else if (dogPos && !catPos) out.preferredKind = 2;
+    else if (catNeg && !dogNeg) out.preferredKind = 2;
+    else if (dogNeg && !catNeg) out.preferredKind = 1;
+    if (/yard|bagh|sehan/.test(text)) out.home = 2;
+    else if (/apartment|flat/.test(text)) out.home = 0;
+    else if (/\bhouse\b|bara ghar|apna ghar/.test(text)) out.home = 1;
+    if (/chhotay bach|chote bach|young kids|toddler|baby|nanhay/.test(text)) out.kids = 2;
+    else if (/baray bach|older kids/.test(text)) out.kids = 1;
+    else if (/no kids|bachay nahi|bache nahi|kids nahi|bachon ke baghair/.test(text)) out.kids = 0;
+    else if (/\bkids\b|\bchildren\b|bachay|bache|bachon/.test(text)) out.kids = 1;
+    if (/first pet|pehla pet|no experience|tajurba nahi|experience nahi/.test(text)) out.experience = 0;
+    else if (/experienced|tajurbay wala|tajurba hai|experience hai/.test(text)) out.experience = 2;
+    else if (/some experience|kuch tajurba/.test(text)) out.experience = 1;
+    if (/very active|bohat sargarm|energetic|hiking|dorna|running/.test(text)) out.activity = 2;
+    else if (/moderate|darmiyani sargarmi/.test(text)) out.activity = 1;
+    else if (/calm|gentle|narm|pur-sukoon|pur sukoon|shant|quiet|khamosh/.test(text)) out.activity = 0;
+    let m = text.match(/budget[^0-9]{0,12}(\d{1,4})/) || text.match(/(\d{1,4})\s*(rm|ringgit|budget)/) ||
+      text.match(/\brm\s*(\d{1,4})/);
+    if (m) { const b = Number(m[1]); if (b >= 1 && b <= 2000) out.budgetRMPerMonth = b; }
+    // Classify each stated number of hours by nearby words: near
+    // alone/akela it is alone time, otherwise daily care time.
+    const hourRe = /(\d+(?:\.\d+)?)\s*(?:hours?|ghantay|ghante|hrs?)/g;
+    let hm;
+    while ((hm = hourRe.exec(text)) !== null) {
+      const clauseStart = Math.max(text.lastIndexOf(",", hm.index), text.lastIndexOf(";", hm.index)) + 1;
+      let clauseEnd = text.indexOf(",", hm.index); if (clauseEnd < 0) clauseEnd = text.length;
+      const near = text.slice(clauseStart, clauseEnd);
+      const val = Number(hm[1]);
+      if (!(val >= 0 && val <= 16)) continue;
+      if (/alone|akela|akeli/.test(near)) { if (out.aloneHoursPerDay === undefined) out.aloneHoursPerDay = val; }
+      else if (out.hoursPerDay === undefined) out.hoursPerDay = val;
+    }
+    if (out.aloneHoursPerDay === undefined) {
+      m = text.match(/(?:alone|akela|akeli)[^0-9]{0,25}(\d+(?:\.\d+)?)/);
+      if (m) { const a = Number(m[1]); if (a >= 0 && a <= 16) out.aloneHoursPerDay = a; }
+    }
+    return out;
+  }
+  function appliedLabels(parsed, lang) {
+    return Object.keys(parsed).map(function (k) {
+      if (k === "budgetRMPerMonth") return (lang === "ur" ? "budget: RM" : "budget: RM") + parsed[k] + (lang === "ur" ? "/mahina" : "/month");
+      if (k === "hoursPerDay") return (lang === "ur" ? "roz ka waqt: " : "daily time: ") + parsed[k] + (lang === "ur" ? " ghantay" : "h");
+      if (k === "aloneHoursPerDay") return (lang === "ur" ? "akela waqt: " : "alone time: ") + parsed[k] + (lang === "ur" ? " ghantay/roz" : "h/day");
+      return APPLIED_LABELS[lang][k][parsed[k]];
+    });
+  }
+
   function guideRoute(message, lang) {
     lang = normLang(lang);
-    const text = String(message || "").toLowerCase();
-    if (SPONSOR_RE.test(text)) {
-      return { route: "sponsor", confidence: 0.9, reply: lang === "ur" ? "Main aap ko Sponsor Agent ke paas bhej raha hoon. Yaad rahe: is demo mein sponsor meal SIMULATED hai — asal sponsor, payment ya claim nahi hai." : "Routing you to the Sponsor Agent. Remember: the sponsor meal in this demo is SIMULATED — there is no real sponsor, payment, or claim." };
+    const text = String(message || "").toLowerCase().trim();
+    const ur = lang === "ur";
+    if (!text) {
+      return { route: "guide", confidence: 0, parsedInputs: {}, appliedKeys: [], detailsApplied: false,
+        reply: ur ? "Message khali hai — kuch likhen, maslan: 'gentle dog chahiye, house, kids, budget 200' ya 'sponsor meal kya hai?'"
+                  : "Your message is empty — write something, for example: 'gentle dog, house, kids, budget 200' or 'what is the sponsor meal?'" };
     }
-    if (MATCH_RE.test(text)) {
-      return { route: "match", confidence: 0.9, reply: lang === "ur" ? "Main aap ko Match Agent ke paas bhej raha hoon — 8 inputs se 12 sample pets mein se top-3 wajah ke saath milenge." : "Routing you to the Match Agent — 8 inputs will rank the top 3 of 12 sample pets, with reasons." };
+    if (/honesty|limits|hadd|hadain|jhoot|dhoka|asal hai ya|real hai ya/.test(text)) {
+      return { route: "guide", confidence: 0.95, parsedInputs: {}, appliedKeys: [], detailsApplied: false,
+        reply: ur ? "Saaf hadain ye hain: pets sample hain, score compatibility ka andaza hai adoption ki guarantee nahi, sponsor meal SIMULATED hai — asal sponsor, paisa, khana ya claim nahi. Sab browser mein chalta hai, data device se bahar nahi jata. Adopt karne se pehle pet se milen aur shelter se baat karein."
+                  : "The honesty limits are: the pets are samples, the score is a compatibility estimate not an adoption guarantee, and the sponsor meal is SIMULATED — no real sponsor, money, food, or claim. Everything runs in your browser and data never leaves your device. Meet the pet and talk to the shelter before adopting." };
     }
-    return { route: "guide", confidence: 0.5, reply: lang === "ur" ? "Main Guide Agent hoon. Pet dhoondna hai to 'match' likhen, sponsor meal samajhna hai to 'sponsor' likhen. Sab kuch browser mein chalta hai — server, account, fee ya card nahi." : "I am the Guide Agent. Ask for a pet match, or ask about the sponsor meal. Everything runs in your browser — no server, account, fee, or card." };
+    if (/network|teen agent|three agent|agents kya|ye app kya|what is this|kaise kaam karta|how does (this|it) work/.test(text) &&
+        !/sponsor|meal|eligib/.test(text)) {
+      return { route: "guide", confidence: 0.95, parsedInputs: {}, appliedKeys: [], detailsApplied: false,
+        reply: ur ? "Ye teen agents ka network hai: Guide aap ki baat samajh kar sahi agent ke paas bhejta hai aur details milein to inputs bhar deta hai, Match 8 inputs se 12 sample pets mein se top-3 wajah ke saath deta hai, Sponsor 60%+ par SIMULATED meal eligibility batata hai. Sab browser mein hai — server, account, fee ya card nahi."
+                  : "This is a network of three agents: Guide understands your message, routes it, and fills in any details you state; Match ranks the top 3 of 12 sample pets from 8 inputs with reasons; Sponsor explains SIMULATED meal eligibility at 60%+. Everything is in your browser — no server, account, fee, or card." };
+    }
+    if (/(how long|kitni dair|kitne ghantay)[^.!?]{0,40}(alone|akela|akeli)|(alone|akela|akeli)[^.!?]{0,40}(kitni|how long|reh sakta|reh sakti|stay)/.test(text)) {
+      const lo = Math.min.apply(null, PETS.map(p => p.aloneTol));
+      const hi = Math.max.apply(null, PETS.map(p => p.aloneTol));
+      return { route: "guide", confidence: 0.9, parsedInputs: {}, appliedKeys: [], detailsApplied: false,
+        reply: ur ? "Har pet par munhasir hai. Is demo ke 12 sample pets ki akela bardasht " + lo + " se " + hi + " ghantay hai — billiyan aam tor par zyada dair theek rehti hain, chhotay ya buzurg pets ko kam akela chhorna chahiye, paani aur litter hamesha maujood ho. Apna akela waqt Match ke 8th input mein likhen to score usi hisab se banega."
+                  : "It depends on the pet. The 12 sample pets here tolerate " + lo + " to " + hi + " hours alone — cats usually cope longer, young or senior pets should be left for less, and water and litter must always be available. Put your alone hours in Match input 8 and the score will account for it." };
+    }
+    const sponsorNeg = negated(text, "sponsor|meal");
+    if (SPONSOR_RE.test(text) && !sponsorNeg) {
+      return { route: "sponsor", confidence: 0.9, parsedInputs: {}, appliedKeys: [], detailsApplied: false, reply: ur ? "Main aap ko Sponsor Agent ke paas bhej raha hoon. Yaad rahe: is demo mein sponsor meal SIMULATED hai — asal sponsor, payment ya claim nahi hai." : "Routing you to the Sponsor Agent. Remember: the sponsor meal in this demo is SIMULATED — there is no real sponsor, payment, or claim." };
+    }
+    const parsed = parseGuideDetails(text);
+    const keys = Object.keys(parsed);
+    if (MATCH_RE.test(text) || keys.length) {
+      const labels = appliedLabels(parsed, lang);
+      return { route: "match", confidence: 0.9, parsedInputs: parsed, appliedKeys: keys,
+        appliedLabels: labels, detailsApplied: keys.length > 0,
+        reply: keys.length
+          ? (ur ? "Aap ke message se ye details apply kar di hain: " + labels.join("; ") + ". Match panel mein result inhi par bana hai. Jo details aap ne nahi batayin woh purani/default setting par hain — inputs check karke ghalat ho to badal kar dobara chalain."
+                : "I applied these details from your message: " + labels.join("; ") + ". The Match result uses them. Anything you did not mention keeps its previous/default setting — check the inputs and re-run if anything is wrong.")
+          : (ur ? "Aap ke message se saaf details (ghar, bachay, budget, billi/kutta) parh nahi sakin, is liye details apply nahi huin aur default setting par khud result nahi chalaya. Match panel khul raha hai — 8 inputs set karke 'Top-3 matches dikhayen' dabain."
+                : "I could not safely read details (home, kids, budget, cat/dog) from that message, so no details were applied and I did not run a result on default settings. Opening Match — set the 8 inputs, then tap 'Show top-3 matches'.") };
+    }
+    return { route: "guide", confidence: 0.5, parsedInputs: {}, appliedKeys: [], detailsApplied: false, reply: ur ? "Main Guide Agent hoon. Pet dhoondna hai to details likhen, maslan 'gentle dog chahiye, house, kids, budget 200'; sponsor meal samajhna hai to 'sponsor' likhen. Sab kuch browser mein chalta hai — server, account, fee ya card nahi." : "I am the Guide Agent. For a pet, write your details, for example 'gentle dog, house, kids, budget 200'; for the sponsor meal, ask about 'sponsor'. Everything runs in your browser — no server, account, fee, or card." };
   }
 
   function handleMessage(agentId, payload) {
@@ -277,6 +396,6 @@
     MANIFEST: MANIFEST, MODEL: MODEL, PETS: PETS, SPONSOR_THRESHOLD: SPONSOR_THRESHOLD,
     FEATURE_KEYS: FEATURE_KEYS, SUPPORTED_LANGUAGES: ["en", "ur"], DEFAULT_LANGUAGE: "en",
     clampInputs: clampInputs, scorePet: scorePet, matchPets: matchPets,
-    sponsorEligibility: sponsorEligibility, guideRoute: guideRoute, handleMessage: handleMessage
+    sponsorEligibility: sponsorEligibility, guideRoute: guideRoute, parseGuideDetails: parseGuideDetails, handleMessage: handleMessage
   };
 });

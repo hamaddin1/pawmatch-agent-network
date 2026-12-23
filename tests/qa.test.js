@@ -126,8 +126,8 @@ check("reasons carry numbers (RM budget)", topA[0].reasons.some(r => /RM70\/mont
 check("warnings carry numbers (weak preset)", topW[0].warnings.some(w => /RM\d+/.test(w)));
 eq("sponsor gap at 43%", A.sponsorEligibility("kopi", 43).gapPercent, 17);
 eq("sponsor gap at 86.2%", A.sponsorEligibility("bella", 86.2).gapPercent, 0);
-check("sponsor reply states gap", /17\.0 points below/.test(A.sponsorEligibility("kopi", 43).reply));
-eq("guide routes alone question to match", A.guideRoute("Pet akela kitni dair reh sakta hai?").route, "match");
+check("sponsor reply states gap plainly", /needs 17\.0 more points to reach 60%/.test(A.sponsorEligibility("kopi", 43).reply));
+eq("guide answers alone question itself, no match run", A.guideRoute("Pet akela kitni dair reh sakta hai?").route, "guide");
 eq("guide routes new pet name to match", A.guideRoute("Rocky kaisa hai?").route, "match");
 eq("clamp preferredKind to 2", A.clampInputs({ preferredKind: 9 }).preferredKind, 2);
 eq("clamp aloneHours to 16", A.clampInputs({ aloneHoursPerDay: 99 }).aloneHoursPerDay, 16);
@@ -145,11 +145,11 @@ for (let i = 0; i < 5000; i++) A.matchPets(apartment);
 const matchMs = Date.now() - t0;
 check("speed: 5000 matches (12 pets) under 500ms (took " + matchMs + "ms)", matchMs < 500);
 const totalBytes = ["index.html","runtime.js","agents.json"].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-check("page weight under 75KB incl. 2-language dictionary + agent tabs (is " + totalBytes + " bytes)", totalBytes < 75000);
+check("page weight under 100KB incl. guide parsing + 2 languages + tabs (is " + totalBytes + " bytes)", totalBytes < 100000);
 
 // --- Kami audit 23 Dec 2026: data-save + multi-device share ---
 check("persistence: inputs saved to localStorage", /localStorage\.setItem\(SAVE_KEY/.test(html));
-check("persistence: saved inputs restored on load", /restoreInputs\(\);\s*applyLang/.test(html) && /runMatch\(\); runSponsor\(\); renderChat\(\);/.test(html));
+check("persistence: saved inputs restored on load, result only if saved/shared", /restoreInputs\(\);\s*applyLang/.test(html) && /if \(matchReady\) \{ if \(!runMatch\(\)\)/.test(html) && /renderChat\(\);/.test(html));
 check("persistence: clear saved data button", /clearBtn/.test(html) && /localStorage\.removeItem\(SAVE_KEY\)/.test(html));
 check("multi-device: share link encodes inputs in hash", /#m=/.test(html) && /location\.hash\.match/.test(html));
 check("honesty: saved-on-device note shown to user", /is device par save/.test(html));
@@ -194,10 +194,10 @@ check("lang: sponsor reply en SIMULATED + English, no Roman Urdu",
   /No real sponsor, payment, meal, or claim exists/.test(A.sponsorEligibility("milo", 86.2, "en").reply) &&
   !/aap|maujood|khana/.test(A.sponsorEligibility("milo", 86.2, "en").reply));
 check("lang: guide replies pure per language",
-  /Routing you to the Match Agent/.test(A.guideRoute("I want a cat", "en").reply) &&
+  /I applied these details/.test(A.guideRoute("I want a cat", "en").reply) &&
   !/bhej raha/.test(A.guideRoute("I want a cat", "en").reply) &&
-  /Match Agent ke paas bhej raha hoon/.test(A.guideRoute("billi chahiye", "ur").reply) &&
-  !/Routing you/.test(A.guideRoute("billi chahiye", "ur").reply));
+  /details apply kar di hain/.test(A.guideRoute("billi chahiye", "ur").reply) &&
+  !/I applied/.test(A.guideRoute("billi chahiye", "ur").reply));
 check("lang: handleMessage passes lang through",
   /Sab se achha match/.test(A.handleMessage("match", { inputs: apartment, lang: "ur" }).reply) &&
   /Top match/.test(A.handleMessage("match", { inputs: apartment, lang: "en" }).reply) &&
@@ -205,11 +205,11 @@ check("lang: handleMessage passes lang through",
 check("lang: unknown language falls back to English",
   /strong fit/.test(A.matchPets(apartment, 1, "fr")[0].summary));
 check("lang: static default UI is English (no mixed headings)",
-  html.includes("1 · Three agents") && html.includes("2 · Talk to an agent") &&
+  html.includes("Three agents") && html.includes("Talk to an agent") && !html.includes("1 · Three agents") &&
   html.includes("Show top-3 matches") && !html.includes("Teen agents / Three agents") &&
   !html.includes("Wajah / Why") && !html.includes("Bhejen / Send"));
 check("lang: ur dictionary covers headings/buttons/sponsor",
-  html.includes("1 · Teen agents") && html.includes("Top-3 matches dikhayen") &&
+  html.includes("Teen agents") && !html.includes("1 · Teen agents") && html.includes("Top-3 matches dikhayen") &&
   html.includes("Eligibility check karein (SIMULATED)") && html.includes("Share link copy karein"));
 
 
@@ -217,7 +217,7 @@ check("lang: ur dictionary covers headings/buttons/sponsor",
 check("chat: history saved to localStorage under own key",
   /CHAT_KEY = "pawmatch_agent_chat_v1"/.test(html) && /localStorage\.setItem\(CHAT_KEY/.test(html));
 check("chat: history restored on load (renderChat in applyLang/init path)",
-  /var chatHistory = loadChat\(\);/.test(html) && /runMatch\(\); runSponsor\(\); renderChat\(\);/.test(html));
+  /var chatHistory = loadChat\(\);/.test(html) && /renderChat\(\);/.test(html) && !/runMatch\(\); runSponsor\(\);/.test(html));
 check("chat: language switch re-renders history, never wipes it",
   /function renderChat\(\)/.test(html) && !/resetChat/.test(html) &&
   /chatHistory\.forEach\(renderMsg\)/.test(html));
@@ -242,7 +242,7 @@ check("chat: storage failure guarded (quota retry then quiet, no crash)",
   /catch \(e\) \{[\s\S]{0,400}slice\(-Math\.ceil\(CHAT_LIMIT \/ 2\)\)[\s\S]{0,200}catch \(e2\) \{\}/.test(html) &&
   /function loadChat\(\) \{\s*try \{/.test(html));
 check("chat: XSS-safe rendering (esc on who+text, cls whitelist)",
-  /div\.innerHTML = "<b>" \+ esc\(m\.who\) \+ "<\/b>" \+ esc\(m\.text\)/.test(html) &&
+  /div\.innerHTML = "<b>" \+ esc\(m\.who\) \+ "<\/b><span>" \+ esc\(m\.text\) \+ "<\/span>"/.test(html) &&
   /cls: m\.cls === "user" \? "user" : "agent"/.test(html));
 
 // Functional: run the real load/clean/save code against a stub store.
@@ -321,7 +321,7 @@ check("tabs: keyboard arrows/Home/End with focus move (roving tabindex)",
 check("tabs: mobile 3 compact cards, badges hidden, big tap targets",
   html.includes("#agentCards{grid-template-columns:repeat(3,1fr)}") &&
   html.includes(".agent-card button{width:100%;min-height:52px}") &&
-  /@media \(max-width:640px\)\{#agentCards\{gap:8px\}[\s\S]{0,200}\.agent-card \.badge\{display:none\}/.test(html));
+  /@media \(max-width:640px\)\{#agentCards\{gap:6px\}[\s\S]{0,220}\.agent-card \.badge,\.agent-card p\{display:none\}/.test(html));
 check("tabs: share link opens Match panel so result shows at once",
   /else if \(\/\[#&\]m=\/\.test\(location\.hash\)\) \{ openPanel\("match", \{ scroll: true \}\); \}/.test(html));
 check("tabs: shot states open their panel, default Guide",
@@ -329,7 +329,8 @@ check("tabs: shot states open their panel, default Guide",
   html.includes('openPanel("sponsor", { scroll: true }); }') &&
   /else \{ openPanel\("guide"\); \}/.test(html));
 check("tabs: Guide routing and sponsor-check switch panels, not scroll to hidden",
-  html.includes('if (r.route === "match" || r.route === "sponsor") openPanel(r.route, { scroll: true });') &&
+  html.includes('openPanel("match", { scroll: true });') &&
+  html.includes('else if (r.route === "sponsor") openPanel("sponsor", { scroll: true });') &&
   /runSponsor\(\);\s*openPanel\("sponsor", \{ scroll: true \}\);/.test(html) &&
   html.includes('document.getElementById("startMatchLink")'));
 check("tabs: language/chat/inputs/share machinery untouched",
@@ -348,9 +349,9 @@ check("sponsor panel: current top match status eligible/not, SIMULATED both lang
   html.includes("SIMULATED meal eligibility: HAAN") && html.includes("SIMULATED meal eligibility: NAHI") &&
   /var p = lastTop\[0\], ok = p\.compatibilityPercent >= 60;/.test(html));
 check("sponsor panel: matchReady only from real match (submit/preset/restored/shared)",
-  /matchReady = true; runMatch\(\); saveInputs\(\);/.test(html) &&
+  /matchReady = true; if \(runMatch\(\)\) saveInputs\(\);/.test(html) &&
   (html.match(/matchReady = true; return true;/g) || []).length === 2 &&
-  /lastTop = top; renderSponsorStatus\(\);/.test(html));
+  /lastTop = top; lastRunInputs = JSON\.stringify\(readInputs\(\)\); clearStale\(\);\s*renderSponsorStatus\(\);/.test(html));
 
 // Functional: run the real openPanel/setActive code against a stub DOM.
 (function () {
@@ -393,6 +394,121 @@ check("sponsor panel: matchReady only from real match (submit/preset/restored/sh
   check("tabs fn: fallback shows only Guide panel", els.guidePanel.hidden === false &&
     els.match.hidden === true && els.sponsor.hidden === true);
 })();
+
+// --- User report fixes 23 Dec 2026: guide parse, mobile, sponsor truth,
+//     stale/validation, score ceiling, full Roman Urdu, polish ---
+const reportGuide = A.guideRoute("gentle dog chahiye, house, kids, budget 200", "en");
+eq("report: guide routes detailed dog request to match", reportGuide.route, "match");
+check("report: guide parses dog/house/kids/budget/calm from message",
+  reportGuide.parsedInputs.preferredKind === 2 && reportGuide.parsedInputs.home === 1 &&
+  reportGuide.parsedInputs.kids === 1 && reportGuide.parsedInputs.budgetRMPerMonth === 200 &&
+  reportGuide.parsedInputs.activity === 0 && reportGuide.detailsApplied === true);
+check("report: guide reply lists what was applied + unmentioned keep previous",
+  /pet: dog/.test(reportGuide.reply) && /budget: RM200\/month/.test(reportGuide.reply) &&
+  /did not mention keeps its previous\/default/.test(reportGuide.reply));
+check("report: parsed details change result away from default cats",
+  A.matchPets(Object.assign({}, apartment, reportGuide.parsedInputs), 3)[0].kind === "Dog");
+const noDetails = A.guideRoute("mujhe pet chahiye", "ur");
+check("report: no readable details -> says not applied, no default result claim",
+  noDetails.route === "match" && noDetails.detailsApplied === false &&
+  /details apply nahi huin/.test(noDetails.reply) && /default setting par khud result nahi chalaya/.test(noDetails.reply));
+check("report: negation honesty request stays at Guide, never Sponsor",
+  A.guideRoute("Cat NAHI chahiye, sponsor meal bhi NAHI, sirf honesty limits batao", "ur").route === "guide" &&
+  /Saaf hadain/.test(A.guideRoute("Cat NAHI chahiye, sponsor meal bhi NAHI, sirf honesty limits batao", "ur").reply));
+check("report: network question gets explain-network answer",
+  A.guideRoute("Ye network kya hai?", "ur").route === "guide" &&
+  /teen agents ka network/.test(A.guideRoute("Ye network kya hai?", "ur").reply) &&
+  /network of three agents/.test(A.guideRoute("Hello, what is this network?", "en").reply));
+check("report: alone question answered with tolerance range, no match",
+  A.guideRoute("How long can a pet stay alone?", "en").route === "guide" &&
+  /3 to 7 hours alone/.test(A.guideRoute("How long can a pet stay alone?", "en").reply));
+check("report: empty guide message gets a hint both languages",
+  /message is empty/.test(A.guideRoute("", "en").reply) && /Message khali hai/.test(A.guideRoute("  ", "ur").reply) &&
+  html.includes('id="chatError"') && html.includes("chatEmpty:"));
+check("report: cat negated -> dog, dog negated + billi -> cat",
+  A.parseGuideDetails("cat nahi chahiye").preferredKind === 2 &&
+  A.parseGuideDetails("dog nahi, billi chahiye").preferredKind === 1);
+check("report: daily hours and alone hours parsed separately",
+  (() => { const d = A.parseGuideDetails("roz 2 ghantay de sakta hoon, akela 6 ghantay");
+    return d.hoursPerDay === 2 && d.aloneHoursPerDay === 6; })());
+check("report: unstated details are not guessed",
+  Object.keys(A.parseGuideDetails("billi chahiye")).join(",") === "preferredKind" &&
+  A.parseGuideDetails("budget 99999").budgetRMPerMonth === undefined);
+check("report: UI applies parsed Guide inputs then runs match",
+  /r\.detailsApplied && r\.parsedInputs/.test(html) &&
+  /el\.value = r\.parsedInputs\[k\]/.test(html) &&
+  /guideNoDetailsNote/.test(html));
+check("report: fresh load runs no default result and no phantom sponsor result",
+  /else renderNoResult\(\);/.test(html) && /if \(manualChecked\) runSponsor\(\);/.test(html) &&
+  /else document\.getElementById\("sponsorResult"\)\.innerHTML = "";/.test(html) &&
+  html.includes("No result yet") && html.includes("Abhi koi result nahi"));
+check("report: mobile result cards one column, inputs 2 then 1 column",
+  /@media \(max-width:760px\)\{#matchResults\{grid-template-columns:1fr\}\.form-grid\{grid-template-columns:repeat\(2,1fr\)\}\}/.test(html) &&
+  /@media \(max-width:380px\)\{\.form-grid\{grid-template-columns:1fr\}\}/.test(html));
+check("report: mobile agent tabs compact (blurb/badges hidden, big targets)",
+  /\.agent-card \.badge,\.agent-card p\{display:none\}/.test(html) &&
+  html.includes(".agent-card button{width:100%;min-height:52px}"));
+check("report: sponsor manual checker labelled hypothetical both languages",
+  html.includes("Manual hypothetical check") && html.includes("Farzi / manual check") &&
+  html.includes("not your match result") && html.includes("asal match result nahi hai") &&
+  html.includes("manualResult:"));
+check("report: sponsor empty % is invalid, never silent 0.0 not-eligible",
+  A.sponsorEligibility("milo", "", "en").invalid === true &&
+  /not treated as 0%/.test(A.sponsorEligibility("milo", "", "en").reply) &&
+  /0% nahi mana gaya/.test(A.sponsorEligibility("milo", "", "ur").reply) &&
+  html.includes('id="sponsorError"') && /String\(raw\)\.trim\(\) === ""/.test(html));
+check("report: sponsor stale status replaces old eligible truth",
+  html.includes("sponsorStatusStale:") && /if \(resultStale && matchReady/.test(html) &&
+  html.includes("result is outdated") && html.includes("woh result purana hai"));
+check("report: stale result warning + share paused until re-run",
+  html.includes('id="staleNote"') && /resultStale = true; showStale\(\);/.test(html) &&
+  /document\.getElementById\("shareBtn"\)\.disabled = true/.test(html) &&
+  /if \(!matchReady \|\| resultStale \|\| validateInputs\(\)\.length\)/.test(html) &&
+  html.includes("Share is paused") && html.includes("Share band hai"));
+check("report: empty/RM0 budget and empty hours are errors, not silent 0",
+  /num\("budgetRMPerMonth", 1, 2000, t\(\)\.errBudget\)/.test(html) &&
+  /num\("hoursPerDay", 0, 16, t\(\)\.errHours\)/.test(html) &&
+  /num\("aloneHoursPerDay", 0, 16, t\(\)\.errAlone\)/.test(html) &&
+  html.includes('id="budgetRMPerMonth" type="number" inputmode="numeric" min="1"') &&
+  html.includes("empty or RM0 does not produce a result") &&
+  html.includes("khali ya RM0 par result nahi banta"));
+check("report: score ceiling 86.2 and alphabetical tie-break explained both languages",
+  html.includes("perfect 8/8 fit scores about 86.2%") &&
+  html.includes("perfect 8/8 fit par bhi takreeban 86.2%") &&
+  html.includes("listed alphabetically by name") && html.includes("alphabetical order") &&
+  topA[0].name === "Milo" && topA[1].name === "Siti" &&
+  topA[0].compatibilityPercent === topA[1].compatibilityPercent);
+check("report: strong score with warning says watch-out, not plain strong fit",
+  /strong score \(7 of 8 checks pass\), but there is a watch-out/.test(topA[2].summary) &&
+  /score mazboot hai \(8 mein se 7 check pass\), lekin ek khayal bhi hai/.test(A.matchPets(apartment, 3, "ur")[2].summary));
+check("report: Roman Urdu sponsor/result labels complete (no missing keys)",
+  html.includes("Eligibility 60% compatibility se shuru hoti hai") &&
+  html.includes("SIMULATED — NAKLI / DEMO") && html.includes("farzi khana RM") &&
+  A.matchPets(apartment, 1, "ur")[0].breakdown[3].label === "Mahina budget" &&
+  !html.includes('sponsorIntro: "Eligibility starts at 60% compatibility. Your current top match status is below; you can also test any pet and % manually.",\n      sponsorStatusNone: "Abhi'));
+check("report: language choice survives refresh (saved + cookie + URL override stripped)",
+  /localStorage\.setItem\(LANG_KEY, lang\)/.test(html) &&
+  /document\.cookie = LANG_KEY/.test(html) &&
+  /url\.searchParams\.delete\("lang"\)/.test(html) &&
+  /history\.replaceState/.test(html));
+check("report: section-number confusion removed both languages",
+  !/agentsH: "[0-9] ·/.test(html) && !/chatH: "[0-9] ·/.test(html) &&
+  !/matchH: "[0-9] ·/.test(html) && !/sponsorH: "[0-9] ·/.test(html) &&
+  !/manifestH: "[0-9] ·/.test(html));
+check("report: plain capability words on cards/table, ids only in agents.json",
+  !html.includes("route-to-match") && !html.includes("explain-honesty-limits") &&
+  html.includes("Routes to Match") && html.includes("Match ke paas bhejta hai") &&
+  manifest.agents[0].capabilities.includes("route-to-match"));
+check("report: Talk buttons have distinct accessible names per agent",
+  /aria-label="' \+ esc\(talkLabel\)/.test(html) &&
+  /"Talk to " \+ a\.name/.test(html) && /a\.name \+ " se baat karein"/.test(html));
+check("report: no button inside a link",
+  !/<a[^>]*>\s*<button/.test(html) && html.includes('<a class="btn" href="agents.json"'));
+check("report: orange button contrast darkened (white on #b34714 = 5.49:1)",
+  html.includes("--brand:#b34714;--onbrand:#fff;") && html.includes("color:var(--onbrand)"));
+check("report: chat user text wrapped in span (visible after restore)",
+  html.includes('"<b>" + esc(m.who) + "</b><span>" + esc(m.text) + "</span>"'));
+
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);
