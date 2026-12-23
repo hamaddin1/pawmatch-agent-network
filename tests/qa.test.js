@@ -510,5 +510,57 @@ check("report: chat user text wrapped in span (visible after restore)",
   html.includes('"<b>" + esc(m.who) + "</b><span>" + esc(m.text) + "</span>"'));
 
 
+// --- budget stepMismatch bug (screenshot: RM150 rejected, nearest 141/151) ---
+function numericInput(id) {
+  const m = html.match(new RegExp('<input id="' + id + '"[^>]*>'));
+  if (!m) return null;
+  const attr = n => { const a = m[0].match(new RegExp(n + '="([^"]*)"')); return a ? a[1] : null; };
+  return { min: Number(attr("min")), max: Number(attr("max")), step: attr("step"), value: Number(attr("value")) };
+}
+function stepMismatch(inp, v) {
+  if (inp.step === "any") return false;
+  const step = Number(inp.step);
+  const q = (v - inp.min) / step;
+  return Math.abs(q - Math.round(q)) > 1e-9;
+}
+const numInputs = ["hoursPerDay", "budgetRMPerMonth", "aloneHoursPerDay", "sponsorPct"].map(numericInput);
+check("budgetfix: all 4 numeric inputs found with min/max/step/value",
+  numInputs.every(i => i && isFinite(i.min) && isFinite(i.max) && i.step !== null && isFinite(i.value)));
+check("budgetfix: budget step is 1 (not 10), min 1 max 2000",
+  numericInput("budgetRMPerMonth").step === "1" &&
+  numericInput("budgetRMPerMonth").min === 1 && numericInput("budgetRMPerMonth").max === 2000);
+check("budgetfix: RM150 and RM200 valid, no stepMismatch (screenshot bug)",
+  !stepMismatch(numericInput("budgetRMPerMonth"), 150) &&
+  !stepMismatch(numericInput("budgetRMPerMonth"), 200) &&
+  !stepMismatch(numericInput("budgetRMPerMonth"), 1) &&
+  !stepMismatch(numericInput("budgetRMPerMonth"), 2000));
+check("budgetfix: every default value has no stepMismatch",
+  numInputs.every(i => !stepMismatch(i, i.value)));
+check("budgetfix: every preset numeric value has no stepMismatch",
+  [apartment, yard, weak,
+   { hoursPerDay: 3, budgetRMPerMonth: 150, aloneHoursPerDay: 4 }]
+    .every(pr => !stepMismatch(numericInput("hoursPerDay"), pr.hoursPerDay) &&
+      !stepMismatch(numericInput("budgetRMPerMonth"), pr.budgetRMPerMonth) &&
+      !stepMismatch(numericInput("aloneHoursPerDay"), pr.aloneHoursPerDay)));
+check("budgetfix: Guide-parsed budget 200 and common integers valid",
+  A.parseGuideDetails("gentle dog chahiye, house, kids, budget 200").budgetRMPerMonth === 200 &&
+  [30, 80, 100, 150, 200, 250, 500, 1000].every(v => !stepMismatch(numericInput("budgetRMPerMonth"), v)));
+check("budgetfix: hours/alone accept integers and decimals (step any)",
+  numericInput("hoursPerDay").step === "any" && numericInput("aloneHoursPerDay").step === "any" &&
+  [0, 1, 2.3, 3, 4.5, 16].every(v => !stepMismatch(numericInput("hoursPerDay"), v) &&
+    !stepMismatch(numericInput("aloneHoursPerDay"), v)));
+check("budgetfix: sponsor % accepts 0/59.9/60/86.2/100 (step any)",
+  numericInput("sponsorPct").step === "any" &&
+  [0, 59.9, 59.95, 60, 86.2, 100].every(v => !stepMismatch(numericInput("sponsorPct"), v)));
+check("budgetfix: forms novalidate so browser popup never blocks translated errors",
+  html.includes('<form id="matchForm" novalidate>') &&
+  html.includes('<form id="sponsorForm" novalidate>') &&
+  html.includes('<form id="chatForm" class="row" novalidate>'));
+check("budgetfix: own validation still rejects empty/RM0/negative/too-big",
+  /num\("budgetRMPerMonth", 1, 2000, t\(\)\.errBudget\)/.test(html) &&
+  /String\(raw\)\.trim\(\) === "" \|\| !isFinite\(n\) \|\| n < lo \|\| n > hi/.test(html) &&
+  /Number\(raw\) < 0 \|\| Number\(raw\) > 100/.test(html));
+
+
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);

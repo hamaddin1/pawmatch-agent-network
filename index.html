@@ -91,7 +91,7 @@
     </p>
     <div id="chatLog" aria-live="polite" aria-label="Agent conversation" data-i18n-aria="chatLogLabel"></div>
     <p class="row"><span class="muted" id="chatNote" data-i18n="chatNote">Chat is saved only on this device (last 50 messages) — no server or account. Older messages stay in the language they were written in.</span><button type="button" class="ghost" id="clearChatBtn" data-i18n="clearChat">Clear chat</button></p>
-    <form id="chatForm" class="row">
+    <form id="chatForm" class="row" novalidate>
       <label class="muted" for="chatInput" style="flex-basis:100%" data-i18n="chatLabel">Message for the Guide Agent</label>
       <input id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="e.g. I need a gentle pet for a home with kids" data-i18n-ph="chatPh">
       <button type="submit" data-i18n="send">Send</button>
@@ -108,16 +108,16 @@
       <button type="button" class="ghost" data-preset="cat" data-i18n="presetCat">Preset: cat only</button>
       <button type="button" class="ghost" data-preset="weak" data-i18n="presetWeak">Preset: weak fit</button>
     </p>
-    <form id="matchForm">
+    <form id="matchForm" novalidate>
       <div class="form-grid">
         <div><label for="home" data-i18n="labelHome">1. Home</label><select id="home"><option value="0" data-i18n="home0">Apartment</option><option value="1" data-i18n="home1">House</option><option value="2" data-i18n="home2">House + yard</option></select></div>
         <div><label for="activity" data-i18n="labelActivity">2. Activity</label><select id="activity"><option value="0" data-i18n="act0">Calm</option><option value="1" data-i18n="act1">Moderate</option><option value="2" data-i18n="act2">Very active</option></select></div>
         <div><label for="kids" data-i18n="labelKids">3. Kids at home</label><select id="kids"><option value="0" data-i18n="kids0">None</option><option value="1" data-i18n="kids1">Older kids</option><option value="2" data-i18n="kids2">Young kids</option></select></div>
         <div><label for="experience" data-i18n="labelExp">4. Pet experience</label><select id="experience"><option value="0" data-i18n="exp0">First pet</option><option value="1" data-i18n="exp1">Some experience</option><option value="2" data-i18n="exp2">Experienced</option></select></div>
-        <div><label for="hoursPerDay" data-i18n="labelHours">5. Hours/day you can give</label><input id="hoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="3" required></div>
-        <div><label for="budgetRMPerMonth" data-i18n="labelBudget">6. Budget (RM / month)</label><input id="budgetRMPerMonth" type="number" inputmode="numeric" min="1" max="2000" step="10" value="150" required></div>
+        <div><label for="hoursPerDay" data-i18n="labelHours">5. Hours/day you can give</label><input id="hoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="any" value="3" required></div>
+        <div><label for="budgetRMPerMonth" data-i18n="labelBudget">6. Budget (RM / month)</label><input id="budgetRMPerMonth" type="number" inputmode="numeric" min="1" max="2000" step="1" value="150" required></div>
         <div><label for="preferredKind" data-i18n="labelKind">7. Cat or dog?</label><select id="preferredKind"><option value="0" data-i18n="kind0">Either is fine</option><option value="1" data-i18n="kind1">Cat</option><option value="2" data-i18n="kind2">Dog</option></select></div>
-        <div><label for="aloneHoursPerDay" data-i18n="labelAlone">8. Hours/day pet is alone</label><input id="aloneHoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="4" required></div>
+        <div><label for="aloneHoursPerDay" data-i18n="labelAlone">8. Hours/day pet is alone</label><input id="aloneHoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="any" value="4" required></div>
       </div>
       <p><button type="submit" data-i18n="showTop3">Show top-3 matches</button></p>
       <p class="row"><button type="button" class="ghost" id="shareBtn" data-i18n="shareBtn">Copy share link (same match on another phone)</button><button type="button" class="ghost" id="clearBtn" data-i18n="clearBtn">Clear saved data</button></p>
@@ -136,10 +136,10 @@
     <div id="sponsorMatchStatus" aria-live="polite"></div>
     <h3 data-i18n="manualH">Manual hypothetical check</h3>
     <p class="muted" data-i18n="manualNote">Hypothetical only: pick any pet and type any % to see the 60% rule. This is not your match result and does not change it.</p>
-    <form id="sponsorForm">
+    <form id="sponsorForm" novalidate>
       <div class="form-grid">
         <div><label for="sponsorPet" data-i18n="labelPet">Pet</label><select id="sponsorPet"></select></div>
-        <div><label for="sponsorPct" data-i18n="labelPct">Compatibility %</label><input id="sponsorPct" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="86.2" required></div>
+        <div><label for="sponsorPct" data-i18n="labelPct">Compatibility %</label><input id="sponsorPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="86.2" required></div>
       </div>
       <p><button type="submit" class="secondary" data-i18n="checkEligibility">Check eligibility (SIMULATED)</button></p>
     </form>
