@@ -30,10 +30,24 @@
   const MODEL = { w: [2.2810, 1.9214, 1.4891, 1.3798, 0.4738, 0.5324, 0.90, 0.70], b: -7.8470 };
   const SPONSOR_THRESHOLD = 60;
   const FEATURE_KEYS = ["home", "activity", "kids", "budget", "time", "experience", "kind", "alone"];
+  // UI language: "en" (default, pure English) or "ur" (pure Roman Urdu).
+  // Anything else falls back to English so old callers keep working.
+  function normLang(lang) { return lang === "ur" ? "ur" : "en"; }
   const FEATURE_LABELS = {
-    home: "Home / Ghar", activity: "Energy / Activity", kids: "Kids / Bachay",
-    budget: "Budget", time: "Daily time / Roz ka waqt", experience: "Experience / Tajurba",
-    kind: "Cat or dog / Billi ya kutta", alone: "Alone time / Akela waqt"
+    en: { home: "Home", activity: "Energy", kids: "Kids", budget: "Budget",
+      time: "Daily time", experience: "Experience", kind: "Cat or dog", alone: "Alone time" },
+    ur: { home: "Ghar", activity: "Sargarmi", kids: "Bachay", budget: "Budget",
+      time: "Roz ka waqt", experience: "Tajurba", kind: "Billi ya kutta", alone: "Akela waqt" }
+  };
+  const KIND_UR = { Cat: "Billi", Dog: "Kutta" };
+  const BAND_UR = { strong: "mazboot", good: "achha", borderline: "darmiyana", weak: "kamzor" };
+  const TRAITS_UR = {
+    milo: "pur-sukoon, apartment ke liye theek", bella: "khel-kood pasand, yard pasand hai",
+    kopi: "bachon ke saath narm", raja: "sargarm, hiking ka saathi",
+    siti: "khamosh buzurg, godi pasand billi", ahboy: "aaram-pasand khandani kutta",
+    luna: "sharmili rescue, ahista ahista khulti hai", rocky: "mazboot, training games pasand hain",
+    mimi: "milansar, peeche peeche phirti hai", bruno: "pur-sukoon buzurg, ahista sair",
+    zara: "khel-kood wali shikari, khel ka waqt chahiye", tommy: "chhota, flat ke liye theek kutta"
   };
 
   const PETS = [
@@ -92,8 +106,27 @@
     ];
   }
 
-  function explain(pet, user, features) {
-    const checks = [
+  function explain(pet, user, features, lang) {
+    const kindUr = (KIND_UR[pet.kind] || pet.kind).toLowerCase();
+    const wantUr = user.preferredKind === 1 ? "billi" : "kutta";
+    const checks = lang === "ur" ? [
+      [features[0] >= 0.99, "aap ka ghar " + pet.name + " ke liye theek hai", "aap ka ghar is pet ke liye chhota ho sakta hai"],
+      [features[1] >= 0.99, "sargarmi ki satah aap se milti hai", "sargarmi ki satah aap se bohat mukhtalif hai"],
+      [features[2] >= 0.99, user.kids === 0 ? "ghar mein bachon wali koi pabandi nahi" : "bachon ke saath narm mashhoor hai", "chhotay bachon ke saath abhi aazmaya nahi gaya"],
+      [features[3] >= 0.99,
+        "RM" + pet.monthlyCost + "/mahina aap ke RM" + user.budgetRMPerMonth + " budget mein aata hai",
+        "RM" + pet.monthlyCost + "/mahina aap ke RM" + user.budgetRMPerMonth + " budget se RM" + (pet.monthlyCost - user.budgetRMPerMonth) + " zyada hai"],
+      [features[4] >= 0.99,
+        "aap ke " + user.hoursPerDay + " ghantay/roz, darkaar " + pet.careHrs + " ghantay/roz dekh-bhaal ke liye kaafi hain",
+        pet.careHrs + " ghantay/roz dekh-bhaal chahiye, aap ke paas " + user.hoursPerDay + " ghantay/roz hain"],
+      [features[5] >= 0.99, "aap ka tajurba is pet ke liye kaafi hai", "zyada tajurbay walay malik ki zaroorat hai"],
+      [features[6] >= 0.99,
+        user.preferredKind === 0 ? "aap " + kindUr + " ke liye bhi tayyar hain" : "aap ki " + kindUr + " pasand se milta hai",
+        "aap ne " + wantUr + " manga tha, " + pet.name + " " + kindUr + " hai"],
+      [features[7] >= 0.99,
+        "akela waqt aap ke " + user.aloneHoursPerDay + " ghantay/roz ke andar hai (bardasht " + pet.aloneTol + " ghantay)",
+        "akela bardasht sirf ~" + pet.aloneTol + " ghantay hai, aap ka din " + user.aloneHoursPerDay + " ghantay akela hai"]
+    ] : [
       [features[0] >= 0.99, "your home type suits " + pet.name, "your home may be too small for this pet"],
       [features[1] >= 0.99, "energy levels match yours", "energy level differs a lot from yours"],
       [features[2] >= 0.99, user.kids === 0 ? "no kids constraint in your home" : "known to be gentle with kids", "not yet proven with young kids"],
@@ -115,7 +148,7 @@
     checks.forEach(function (c) { (c[0] ? reasons : warnings).push(c[0] ? c[1] : c[2]); });
     const breakdown = FEATURE_KEYS.map(function (key, i) {
       return {
-        key: key, label: FEATURE_LABELS[key],
+        key: key, label: FEATURE_LABELS[lang][key],
         scorePercent: Math.round(features[i] * 100),
         status: features[i] >= 0.99 ? "good" : features[i] >= 0.5 ? "partial" : "weak"
       };
@@ -145,38 +178,45 @@
     return { pet: pet, percent: Math.round((100 / (1 + Math.exp(-z))) * 10) / 10 };
   }
 
-  function present(scored, user) {
+  function present(scored, user, lang) {
     const pet = scored.pet;
-    const notes = explain(pet, user, fitFeatures(pet, user));
+    const notes = explain(pet, user, fitFeatures(pet, user), lang);
     const passed = notes.reasons.length;
     return {
-      petId: pet.id, name: pet.name, kind: pet.kind, trait: pet.trait, emoji: pet.emoji,
+      petId: pet.id, name: pet.name, kind: pet.kind,
+      kindLabel: lang === "ur" ? (KIND_UR[pet.kind] || pet.kind) : pet.kind,
+      trait: lang === "ur" ? (TRAITS_UR[pet.id] || pet.trait) : pet.trait, emoji: pet.emoji,
       monthlyCostRM: pet.monthlyCost, careHrsPerDay: pet.careHrs, aloneToleranceHrs: pet.aloneTol,
       mealRM: pet.mealRM,
       compatibilityPercent: scored.percent,
       band: bandFor(scored.percent),
       checksPassed: passed, checksTotal: FEATURE_KEYS.length,
-      summary: pet.name + " is a " + bandFor(scored.percent) + " fit: " + passed + " of " + FEATURE_KEYS.length +
-        " checks pass" + (notes.warnings.length ? "; watch: " + notes.warnings[0] + "." : "."),
+      summary: lang === "ur"
+        ? pet.name + " " + BAND_UR[bandFor(scored.percent)] + " fit hai: " + FEATURE_KEYS.length + " mein se " + passed +
+          " check pass" + (notes.warnings.length ? "; khayal: " + notes.warnings[0] + "." : ".")
+        : pet.name + " is a " + bandFor(scored.percent) + " fit: " + passed + " of " + FEATURE_KEYS.length +
+          " checks pass" + (notes.warnings.length ? "; watch: " + notes.warnings[0] + "." : "."),
       reasons: notes.reasons, warnings: notes.warnings, breakdown: notes.breakdown
     };
   }
 
-  function scorePet(pet, rawInput) {
+  function scorePet(pet, rawInput, lang) {
     const user = clampInputs(rawInput);
-    return present(scoreOnly(pet, user), user);
+    return present(scoreOnly(pet, user), user, normLang(lang));
   }
 
-  function matchPets(rawInput, limit) {
+  function matchPets(rawInput, limit, lang) {
+    lang = normLang(lang);
     const user = clampInputs(rawInput); // clamp once, not once per pet
     const n = limit === undefined ? 3 : Math.max(1, Math.min(PETS.length, Math.floor(limit) || 3));
     return PETS.map(function (pet) { return scoreOnly(pet, user); })
       .sort(function (a, b) { return b.percent - a.percent || a.pet._rank - b.pet._rank; })
       .slice(0, n)
-      .map(function (scored) { return present(scored, user); });
+      .map(function (scored) { return present(scored, user, lang); });
   }
 
-  function sponsorEligibility(petId, compatibilityPercent) {
+  function sponsorEligibility(petId, compatibilityPercent, lang) {
+    lang = normLang(lang);
     const pet = PET_BY_ID.get(String(petId || "").toLowerCase()) || null;
     const pct = clampNumber(compatibilityPercent, 0, 100, 0);
     const eligible = Boolean(pet) && pct >= SPONSOR_THRESHOLD;
@@ -190,11 +230,17 @@
       eligible: eligible,
       simulated: true,
       simulatedMealRM: eligible ? pet.mealRM : 0,
-      reply: !pet
-        ? "SIMULATED: I could not find that pet, so no simulated meal eligibility can be shown."
-        : eligible
-          ? "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "% (60%+), so this demo shows a simulated RM" + pet.mealRM + " sponsor meal. No real sponsor, payment, meal, or claim exists."
-          : "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "%, " + gap.toFixed(1) + " points below the 60% threshold, so no simulated sponsor meal is eligible this time."
+      reply: lang === "ur"
+        ? (!pet
+          ? "SIMULATED: ye pet nahi mila, is liye simulated meal eligibility nahi dikhayi ja sakti."
+          : eligible
+            ? "SIMULATED: " + pet.name + " " + pct.toFixed(1) + "% par hai (60%+), is liye ye demo RM" + pet.mealRM + " ka simulated sponsor meal dikhata hai. Asal sponsor, payment, khana ya claim maujood nahi."
+            : "SIMULATED: " + pet.name + " " + pct.toFixed(1) + "% par hai, 60% had se " + gap.toFixed(1) + " points neeche, is liye is dafa simulated sponsor meal eligible nahi.")
+        : (!pet
+          ? "SIMULATED: I could not find that pet, so no simulated meal eligibility can be shown."
+          : eligible
+            ? "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "% (60%+), so this demo shows a simulated RM" + pet.mealRM + " sponsor meal. No real sponsor, payment, meal, or claim exists."
+            : "SIMULATED: " + pet.name + " is at " + pct.toFixed(1) + "%, " + gap.toFixed(1) + " points below the 60% threshold, so no simulated sponsor meal is eligible this time.")
     };
   }
 
@@ -204,31 +250,32 @@
     PETS.map(function (p) { return p.name.toLowerCase(); }).join("|")
   );
 
-  function guideRoute(message) {
+  function guideRoute(message, lang) {
+    lang = normLang(lang);
     const text = String(message || "").toLowerCase();
     if (SPONSOR_RE.test(text)) {
-      return { route: "sponsor", confidence: 0.9, reply: "Main aap ko Sponsor Agent ke paas bhej raha hoon. Yaad rahe: sponsor meal is demo mein SIMULATED hai — asal sponsor, payment ya claim nahi hai. (Routing you to the Sponsor Agent; the meal is simulated only.)" };
+      return { route: "sponsor", confidence: 0.9, reply: lang === "ur" ? "Main aap ko Sponsor Agent ke paas bhej raha hoon. Yaad rahe: is demo mein sponsor meal SIMULATED hai — asal sponsor, payment ya claim nahi hai." : "Routing you to the Sponsor Agent. Remember: the sponsor meal in this demo is SIMULATED — there is no real sponsor, payment, or claim." };
     }
     if (MATCH_RE.test(text)) {
-      return { route: "match", confidence: 0.9, reply: "Main aap ko Match Agent ke paas bhej raha hoon — 8 inputs se 12 sample pets mein se top-3 wajah ke saath milenge. (Routing you to the Match Agent for a top-3 match with reasons.)" };
+      return { route: "match", confidence: 0.9, reply: lang === "ur" ? "Main aap ko Match Agent ke paas bhej raha hoon — 8 inputs se 12 sample pets mein se top-3 wajah ke saath milenge." : "Routing you to the Match Agent — 8 inputs will rank the top 3 of 12 sample pets, with reasons." };
     }
-    return { route: "guide", confidence: 0.5, reply: "Main Guide Agent hoon. Pet dhoondna hai to 'match' likhen, sponsor meal samajhna hai to 'sponsor' likhen. Sab kuch browser mein chalta hai — server, account, fee ya card nahi. (Ask for a pet match or about the simulated sponsor meal.)" };
+    return { route: "guide", confidence: 0.5, reply: lang === "ur" ? "Main Guide Agent hoon. Pet dhoondna hai to 'match' likhen, sponsor meal samajhna hai to 'sponsor' likhen. Sab kuch browser mein chalta hai — server, account, fee ya card nahi." : "I am the Guide Agent. Ask for a pet match, or ask about the sponsor meal. Everything runs in your browser — no server, account, fee, or card." };
   }
 
   function handleMessage(agentId, payload) {
     const data = payload || {};
-    if (agentId === "guide") return Object.assign({ agent: "guide" }, guideRoute(data.message));
+    if (agentId === "guide") return Object.assign({ agent: "guide" }, guideRoute(data.message, data.lang));
     if (agentId === "match") {
-      const topThree = matchPets(data.inputs || data, 3);
-      return { agent: "match", topThree: topThree, reply: "Top match: " + topThree[0].name + " (" + topThree[0].compatibilityPercent.toFixed(1) + "% compatibility estimate)." };
+      const topThree = matchPets(data.inputs || data, 3, data.lang);
+      return { agent: "match", topThree: topThree, reply: normLang(data.lang) === "ur" ? "Sab se achha match: " + topThree[0].name + " (" + topThree[0].compatibilityPercent.toFixed(1) + "% compatibility ka andaza)." : "Top match: " + topThree[0].name + " (" + topThree[0].compatibilityPercent.toFixed(1) + "% compatibility estimate)." };
     }
-    if (agentId === "sponsor") return Object.assign({ agent: "sponsor" }, sponsorEligibility(data.petId, data.compatibilityPercent));
-    return { agent: "guide", route: "guide", confidence: 0, reply: "Unknown agent. Available agents: guide, match, sponsor." };
+    if (agentId === "sponsor") return Object.assign({ agent: "sponsor" }, sponsorEligibility(data.petId, data.compatibilityPercent, data.lang));
+    return { agent: "guide", route: "guide", confidence: 0, reply: normLang(data.lang) === "ur" ? "Ye agent maujood nahi. Maujood agents: guide, match, sponsor." : "Unknown agent. Available agents: guide, match, sponsor." };
   }
 
   return {
     MANIFEST: MANIFEST, MODEL: MODEL, PETS: PETS, SPONSOR_THRESHOLD: SPONSOR_THRESHOLD,
-    FEATURE_KEYS: FEATURE_KEYS,
+    FEATURE_KEYS: FEATURE_KEYS, SUPPORTED_LANGUAGES: ["en", "ur"], DEFAULT_LANGUAGE: "en",
     clampInputs: clampInputs, scorePet: scorePet, matchPets: matchPets,
     sponsorEligibility: sponsorEligibility, guideRoute: guideRoute, handleMessage: handleMessage
   };

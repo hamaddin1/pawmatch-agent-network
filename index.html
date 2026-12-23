@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PawMatch Agent Network — Open Agentic Web demo</title>
-<meta name="description" content="Three browser-local agents: Guide, Match (12 sample pets, 8 inputs), and Sponsor (simulated). No server, account, fee, or card.">
+<meta name="description" content="Three browser-local agents: Guide, Match (12 sample pets, 8 inputs), and Sponsor (simulated). No server, account, fee, or card. English and Roman Urdu.">
 <meta name="theme-color" content="#e86a33">
 <link rel="alternate" type="application/json" href="agents.json" title="PawMatch agent manifest">
 <style>
@@ -16,6 +16,11 @@
   h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;margin:.2em 0} h2{margin-top:0} .lede{font-size:1.15rem;color:var(--muted);max-width:760px}
   .skip{position:absolute;left:-9999px;top:0;background:var(--card);color:var(--ink);padding:12px 16px;border-radius:0 0 12px 0;font-weight:800;z-index:10}
   .skip:focus{left:0}
+  .lang-switch{display:flex;gap:0;justify-content:flex-end;margin-bottom:10px}
+  .lang-switch button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:0;padding:10px 18px}
+  .lang-switch button:first-child{border-radius:12px 0 0 12px}
+  .lang-switch button:last-child{border-radius:0 12px 12px 0}
+  .lang-switch button[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
   .simulated{font-size:clamp(1.4rem,4vw,2.4rem);font-weight:900;letter-spacing:.04em;text-align:center;background:#b42318;color:#fff;border-radius:16px;padding:16px;margin:18px 0}
   .simulated small{display:block;font-size:1rem;font-weight:700;letter-spacing:0}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
@@ -45,87 +50,91 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to main content</a>
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
 <header data-screenshot="hero">
-  <span class="badge">Open Agentic Web · browser-local demo · v1.1</span>
+  <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="language">
+    <button type="button" data-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="ur" aria-pressed="false">Roman Urdu</button>
+  </div>
+  <span class="badge" data-i18n="badge">Open Agentic Web · browser-local demo · v1.1</span>
   <h1>🐾 PawMatch Agent Network</h1>
-  <p class="lede" lang="ur-Latn">Teen agents se baat karein: <b>Guide</b> route karta hai, <b>Match</b> 8 inputs se 12 sample pets mein se top-3 wajah ke saath deta hai, aur <b>Sponsor</b> 60%+ par meal eligibility samjhata hai. Sab kuch aap ke browser mein — <b>koi server, account, fee ya card nahi</b>, aur data device se bahar nahi jata.</p>
-  <div class="simulated" role="alert">⚠ SIMULATED SPONSOR MEAL ⚠<small>Demo only — no real sponsor, payment, meal, or claim exists. Asal sponsor/payment/claim bilkul nahi hai.</small></div>
-  <p class="row"><a href="agents.json"><button type="button">agents.json dekhen (public manifest)</button></a><a href="#match"><button type="button" class="secondary">Match shuru karein</button></a></p>
+  <p class="lede" data-i18n-html="lede">Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.</p>
+  <div class="simulated" role="alert"><span data-i18n="simTitle">⚠ SIMULATED SPONSOR MEAL ⚠</span><small data-i18n="simSmall">Demo only — no real sponsor, payment, meal, or claim exists.</small></div>
+  <p class="row"><a href="agents.json"><button type="button" data-i18n="manifestBtn">View agents.json (public manifest)</button></a><a href="#match"><button type="button" class="secondary" data-i18n="startMatch">Start matching</button></a></p>
 </header>
 
 <main id="main">
   <section data-screenshot="agents" aria-labelledby="agentsH">
-    <h2 id="agentsH">1 · Teen agents / Three agents</h2>
+    <h2 id="agentsH" data-i18n="agentsH">1 · Three agents</h2>
     <div class="grid" id="agentCards"></div>
   </section>
 
   <section class="card" data-screenshot="chat" aria-labelledby="chatH">
-    <h2 id="chatH">2 · Agent se baat karein / Talk to an agent</h2>
-    <p class="muted">Guide ko English ya Roman Urdu mein likhen — woh sahi agent ke paas bhej dega. Quick examples:</p>
+    <h2 id="chatH" data-i18n="chatH">2 · Talk to an agent</h2>
+    <p class="muted" data-i18n="chatIntro">Write to the Guide and it will send you to the right agent. Quick examples:</p>
     <p class="row">
-      <button type="button" class="ghost quick">Mujhe apartment ke liye billi chahiye</button>
-      <button type="button" class="ghost quick">Sponsor meal kaise eligible hota hai?</button>
-      <button type="button" class="ghost quick">Pet akela kitni dair reh sakta hai?</button>
-      <button type="button" class="ghost quick">Hello, ye network kya hai?</button>
+      <button type="button" class="ghost quick" data-i18n="quick1">I want a cat for my apartment</button>
+      <button type="button" class="ghost quick" data-i18n="quick2">How does the sponsor meal eligibility work?</button>
+      <button type="button" class="ghost quick" data-i18n="quick3">How long can a pet stay alone?</button>
+      <button type="button" class="ghost quick" data-i18n="quick4">Hello, what is this network?</button>
     </p>
-    <div id="chatLog" aria-live="polite" aria-label="Agent conversation"></div>
+    <div id="chatLog" aria-live="polite" aria-label="Agent conversation" data-i18n-aria="chatLogLabel"></div>
     <form id="chatForm" class="row">
-      <label class="muted" for="chatInput" style="flex-basis:100%">Message for the Guide Agent</label>
-      <input id="chatInput" autocomplete="off" enterkeyhint="send" placeholder="e.g. Bachon ke saath gentle pet chahiye">
-      <button type="submit">Bhejen / Send</button>
+      <label class="muted" for="chatInput" style="flex-basis:100%" data-i18n="chatLabel">Message for the Guide Agent</label>
+      <input id="chatInput" autocomplete="off" enterkeyhint="send" placeholder="e.g. I need a gentle pet for a home with kids" data-i18n-ph="chatPh">
+      <button type="submit" data-i18n="send">Send</button>
     </form>
   </section>
 
   <section class="card" id="match" data-screenshot="match" aria-labelledby="matchH">
-    <h2 id="matchH" tabindex="-1">3 · Match Agent — 8 inputs, 12 pets, top-3</h2>
-    <p class="muted">Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. % compatibility ka andaza hai, adoption kamyabi ki probability nahi.</p>
+    <h2 id="matchH" tabindex="-1" data-i18n="matchH">3 · Match Agent — 8 inputs, 12 pets, top 3</h2>
+    <p class="muted" data-i18n="matchIntro">Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. The % is a compatibility estimate, not the probability of a successful adoption.</p>
     <p class="row">
-      <button type="button" class="ghost" data-preset="apartment">Preset: calm apartment</button>
-      <button type="button" class="ghost" data-preset="yard">Preset: active house + yard</button>
-      <button type="button" class="ghost" data-preset="cat">Preset: cat only</button>
-      <button type="button" class="ghost" data-preset="weak">Preset: weak fit</button>
+      <button type="button" class="ghost" data-preset="apartment" data-i18n="presetApartment">Preset: calm apartment</button>
+      <button type="button" class="ghost" data-preset="yard" data-i18n="presetYard">Preset: active house + yard</button>
+      <button type="button" class="ghost" data-preset="cat" data-i18n="presetCat">Preset: cat only</button>
+      <button type="button" class="ghost" data-preset="weak" data-i18n="presetWeak">Preset: weak fit</button>
     </p>
     <form id="matchForm">
       <div class="form-grid">
-        <div><label for="home">1. Home / Ghar</label><select id="home"><option value="0">Apartment</option><option value="1">House</option><option value="2">House + yard</option></select></div>
-        <div><label for="activity">2. Activity</label><select id="activity"><option value="0">Calm</option><option value="1">Moderate</option><option value="2">Very active</option></select></div>
-        <div><label for="kids">3. Kids at home / Bachay</label><select id="kids"><option value="0">None</option><option value="1">Older kids</option><option value="2">Young kids</option></select></div>
-        <div><label for="experience">4. Pet experience / Tajurba</label><select id="experience"><option value="0">First pet</option><option value="1">Some experience</option><option value="2">Experienced</option></select></div>
-        <div><label for="hoursPerDay">5. Hours/day you can give</label><input id="hoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="3"></div>
-        <div><label for="budgetRMPerMonth">6. Budget (RM / month)</label><input id="budgetRMPerMonth" type="number" inputmode="numeric" min="0" max="2000" step="10" value="150"></div>
-        <div><label for="preferredKind">7. Cat or dog? / Billi ya kutta?</label><select id="preferredKind"><option value="0">Either / Dono theek</option><option value="1">Cat / Billi</option><option value="2">Dog / Kutta</option></select></div>
-        <div><label for="aloneHoursPerDay">8. Hours/day pet is alone</label><input id="aloneHoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="4"></div>
+        <div><label for="home" data-i18n="labelHome">1. Home</label><select id="home"><option value="0" data-i18n="home0">Apartment</option><option value="1" data-i18n="home1">House</option><option value="2" data-i18n="home2">House + yard</option></select></div>
+        <div><label for="activity" data-i18n="labelActivity">2. Activity</label><select id="activity"><option value="0" data-i18n="act0">Calm</option><option value="1" data-i18n="act1">Moderate</option><option value="2" data-i18n="act2">Very active</option></select></div>
+        <div><label for="kids" data-i18n="labelKids">3. Kids at home</label><select id="kids"><option value="0" data-i18n="kids0">None</option><option value="1" data-i18n="kids1">Older kids</option><option value="2" data-i18n="kids2">Young kids</option></select></div>
+        <div><label for="experience" data-i18n="labelExp">4. Pet experience</label><select id="experience"><option value="0" data-i18n="exp0">First pet</option><option value="1" data-i18n="exp1">Some experience</option><option value="2" data-i18n="exp2">Experienced</option></select></div>
+        <div><label for="hoursPerDay" data-i18n="labelHours">5. Hours/day you can give</label><input id="hoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="3"></div>
+        <div><label for="budgetRMPerMonth" data-i18n="labelBudget">6. Budget (RM / month)</label><input id="budgetRMPerMonth" type="number" inputmode="numeric" min="0" max="2000" step="10" value="150"></div>
+        <div><label for="preferredKind" data-i18n="labelKind">7. Cat or dog?</label><select id="preferredKind"><option value="0" data-i18n="kind0">Either is fine</option><option value="1" data-i18n="kind1">Cat</option><option value="2" data-i18n="kind2">Dog</option></select></div>
+        <div><label for="aloneHoursPerDay" data-i18n="labelAlone">8. Hours/day pet is alone</label><input id="aloneHoursPerDay" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="4"></div>
       </div>
-      <p><button type="submit">Top-3 matches dikhayen</button></p>
-      <p class="row"><button type="button" class="ghost" id="shareBtn">Share link copy karein (doosray phone par wahi match)</button><button type="button" class="ghost" id="clearBtn">Saved data clear karein</button></p>
-      <p class="muted" id="savedNote" aria-live="polite">Aap ke inputs is device par save hotay hain — page band karke dobara kholen to wahi match wapas aayega. Share link se doosra phone bhi wahi match dekh sakta hai. Koi server/account nahi.</p>
+      <p><button type="submit" data-i18n="showTop3">Show top-3 matches</button></p>
+      <p class="row"><button type="button" class="ghost" id="shareBtn" data-i18n="shareBtn">Copy share link (same match on another phone)</button><button type="button" class="ghost" id="clearBtn" data-i18n="clearBtn">Clear saved data</button></p>
+      <p class="muted" id="savedNote" aria-live="polite">Your inputs are saved on this device — close the page and reopen it to get the same match back. A share link lets another phone see the same match in the same language. No server or account.</p>
     </form>
     <div id="matchResults" class="grid" aria-live="polite"></div>
   </section>
 
   <section class="card" id="sponsor" data-screenshot="sponsor" aria-labelledby="sponsorH">
-    <h2 id="sponsorH" tabindex="-1">4 · Sponsor Agent — 60%+ eligibility</h2>
-    <div class="simulated" role="alert">SIMULATED<small>Ye sirf demo eligibility hai. Koi asal sponsor, paisa, khana ya claim nahi milta.</small></div>
+    <h2 id="sponsorH" tabindex="-1" data-i18n="sponsorH">4 · Sponsor Agent — 60%+ eligibility</h2>
+    <div class="simulated" role="alert">SIMULATED<small data-i18n="sponsorSimSmall">This is demo eligibility only. No real sponsor, money, food, or claim is given.</small></div>
     <form id="sponsorForm">
       <div class="form-grid">
-        <div><label for="sponsorPet">Pet</label><select id="sponsorPet"></select></div>
-        <div><label for="sponsorPct">Compatibility %</label><input id="sponsorPct" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="86.2"></div>
+        <div><label for="sponsorPet" data-i18n="labelPet">Pet</label><select id="sponsorPet"></select></div>
+        <div><label for="sponsorPct" data-i18n="labelPct">Compatibility %</label><input id="sponsorPct" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="86.2"></div>
       </div>
-      <p><button type="submit" class="secondary">Eligibility check karein (SIMULATED)</button></p>
+      <p><button type="submit" class="secondary" data-i18n="checkEligibility">Check eligibility (SIMULATED)</button></p>
     </form>
     <div id="sponsorResult" aria-live="polite"></div>
   </section>
 
   <section class="card" data-screenshot="manifest" aria-labelledby="manifestH">
-    <h2 id="manifestH">5 · Public agent network — <code>agents.json</code></h2>
-    <p>Doosray agents/tools is site ko <a href="agents.json"><code>agents.json</code></a> se discover kar sakte hain: network, teen agents, un ki capabilities, inputs aur outputs wahan likhay hain. Runtime <code>runtime.js</code> hai aur poora browser mein chalta hai.</p>
-    <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Capabilities</th></tr></thead><tbody id="capTable"></tbody></table></div>
+    <h2 id="manifestH" data-i18n-html="manifestH">5 · Public agent network — <code>agents.json</code></h2>
+    <p data-i18n-html="manifestIntro">Other agents and tools can discover this site through <a href="agents.json"><code>agents.json</code></a>: the network, its three agents, their capabilities, inputs, and outputs are described there. The runtime is <code>runtime.js</code> and runs entirely in the browser.</p>
+    <div class="table-wrap"><table><thead><tr><th data-i18n="thAgent">Agent</th><th data-i18n="thCaps">Capabilities</th></tr></thead><tbody id="capTable"></tbody></table></div>
   </section>
 </main>
 
 <footer>
-  <p class="warning"><b>Saaf baat / Honesty note:</b> sample pet profiles hain; score compatibility estimate hai, adoption-success probability nahi. Sponsor meal <b>SIMULATED</b> hai — asal sponsor, payment, meal ya claim maujood nahi. Adopt karne se pehle pet se milen aur shelter se baat karein.</p>
+  <p class="warning" data-i18n-html="honesty"><b>Honesty note:</b> these are sample pet profiles; the score is a compatibility estimate, not an adoption-success probability. The sponsor meal is <b>SIMULATED</b> — no real sponsor, payment, meal, or claim exists. Meet the pet and talk to the shelter before adopting.</p>
 </footer>
 
 <script src="runtime.js"></script>
@@ -135,25 +144,156 @@
   var A = window.PawMatchAgents;
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var icons = { guide: "🧭", match: "🐾", sponsor: "🍲" };
-  var blurbs = {
-    guide: "Request samajh kar sahi agent ke paas bhejta hai (English + Roman Urdu).",
-    match: "8 inputs se 12 sample pets score karke top-3 wajah, warnings aur per-input breakdown ke saath deta hai.",
-    sponsor: "60%+ par SIMULATED meal eligibility batata hai. Asal payment/claim nahi."
+
+  // One language at a time: "en" (default) is pure English, "ur" is pure
+  // Roman Urdu. Pet names, agent names, and capability ids stay as names.
+  var T = {
+    en: {
+      skip: "Skip to main content", language: "Language",
+      badge: "Open Agentic Web · browser-local demo · v1.1",
+      lede: "Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.",
+      simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
+      simSmall: "Demo only — no real sponsor, payment, meal, or claim exists.",
+      manifestBtn: "View agents.json (public manifest)", startMatch: "Start matching",
+      agentsH: "1 · Three agents", chatH: "2 · Talk to an agent",
+      chatIntro: "Write to the Guide and it will send you to the right agent. Quick examples:",
+      quick1: "I want a cat for my apartment",
+      quick2: "How does the sponsor meal eligibility work?",
+      quick3: "How long can a pet stay alone?",
+      quick4: "Hello, what is this network?",
+      chatLogLabel: "Agent conversation", chatLabel: "Message for the Guide Agent",
+      chatPh: "e.g. I need a gentle pet for a home with kids", send: "Send",
+      matchH: "3 · Match Agent — 8 inputs, 12 pets, top 3",
+      matchIntro: "Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. The % is a compatibility estimate, not the probability of a successful adoption.",
+      presetApartment: "Preset: calm apartment", presetYard: "Preset: active house + yard",
+      presetCat: "Preset: cat only", presetWeak: "Preset: weak fit",
+      labelHome: "1. Home", home0: "Apartment", home1: "House", home2: "House + yard",
+      labelActivity: "2. Activity", act0: "Calm", act1: "Moderate", act2: "Very active",
+      labelKids: "3. Kids at home", kids0: "None", kids1: "Older kids", kids2: "Young kids",
+      labelExp: "4. Pet experience", exp0: "First pet", exp1: "Some experience", exp2: "Experienced",
+      labelHours: "5. Hours/day you can give", labelBudget: "6. Budget (RM / month)",
+      labelKind: "7. Cat or dog?", kind0: "Either is fine", kind1: "Cat", kind2: "Dog",
+      labelAlone: "8. Hours/day pet is alone",
+      showTop3: "Show top-3 matches",
+      shareBtn: "Copy share link (same match on another phone)",
+      clearBtn: "Clear saved data",
+      savedNote: "Your inputs are saved on this device — close the page and reopen it to get the same match back. A share link lets another phone see the same match in the same language. No server or account.",
+      clearedNote: "Saved data cleared. New inputs will be saved on this device again. Your language choice is kept.",
+      shareCopied: "Share link copied — open it on another phone to see the same match in the same language: ",
+      shareLink: "Share link: ",
+      sponsorH: "4 · Sponsor Agent — 60%+ eligibility",
+      sponsorSimSmall: "This is demo eligibility only. No real sponsor, money, food, or claim is given.",
+      labelPet: "Pet", labelPct: "Compatibility %",
+      checkEligibility: "Check eligibility (SIMULATED)",
+      manifestH: "5 · Public agent network — <code>agents.json</code>",
+      manifestIntro: "Other agents and tools can discover this site through <a href=\"agents.json\"><code>agents.json</code></a>: the network, its three agents, their capabilities, inputs, and outputs are described there. The runtime is <code>runtime.js</code> and runs entirely in the browser.",
+      thAgent: "Agent", thCaps: "Capabilities",
+      honesty: "<b>Honesty note:</b> these are sample pet profiles; the score is a compatibility estimate, not an adoption-success probability. The sponsor meal is <b>SIMULATED</b> — no real sponsor, payment, meal, or claim exists. Meet the pet and talk to the shelter before adopting.",
+      blurbGuide: "Understands your request and sends it to the right agent.",
+      blurbMatch: "Scores 12 sample pets from 8 inputs and gives the top 3 with reasons, warnings, and a per-input breakdown.",
+      blurbSponsor: "Explains SIMULATED meal eligibility at 60%+. No real payment or claim.",
+      talkToAgent: "Talk to this agent", you: "You",
+      welcome: "Hello! Would you like a pet match, or shall I explain the sponsor meal (SIMULATED)? Write below or tap a quick example.",
+      estCost: function (p) { return "est. RM" + p.monthlyCostRM + "/month · " + p.careHrsPerDay + "h/day care"; },
+      why: "Why:", watchOut: "Watch out:",
+      sponsorCheck: "Sponsor check (SIMULATED)",
+      breakdownLabel: function (name) { return "Per-input breakdown for " + name; },
+      compatLabel: function (name) { return "Compatibility estimate for " + name; },
+      mealOption: function (p) { return p.emoji + " " + p.name + " — simulated meal RM" + p.mealRM; },
+      eligible: function (rm) { return "✅ Eligible (simulated): RM" + rm; },
+      notEligible: function (gap) { return "❌ Not eligible — " + gap.toFixed(1) + " points below 60%"; }
+    },
+    ur: {
+      skip: "Asal content par jayen", language: "Zaban",
+      badge: "Open Agentic Web · browser ke andar demo · v1.1",
+      lede: "Teen agents se baat karein: <b>Guide</b> route karta hai, <b>Match</b> 8 inputs se 12 sample pets mein se top-3 wajah ke saath deta hai, aur <b>Sponsor</b> 60%+ par meal eligibility samjhata hai. Sab kuch aap ke browser mein — <b>koi server, account, fee ya card nahi</b>, aur data device se bahar nahi jata.",
+      simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
+      simSmall: "Sirf demo hai — asal sponsor, payment, khana ya claim bilkul nahi hai.",
+      manifestBtn: "agents.json dekhen (public manifest)", startMatch: "Match shuru karein",
+      agentsH: "1 · Teen agents", chatH: "2 · Agent se baat karein",
+      chatIntro: "Guide ko likhen — woh sahi agent ke paas bhej dega. Quick examples:",
+      quick1: "Mujhe apartment ke liye billi chahiye",
+      quick2: "Sponsor meal kaise eligible hota hai?",
+      quick3: "Pet akela kitni dair reh sakta hai?",
+      quick4: "Hello, ye network kya hai?",
+      chatLogLabel: "Agent se guftagu", chatLabel: "Guide Agent ke liye message",
+      chatPh: "maslan: Bachon ke saath gentle pet chahiye", send: "Bhejen",
+      matchH: "3 · Match Agent — 8 inputs, 12 pets, top-3",
+      matchIntro: "Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. % compatibility ka andaza hai, adoption kamyabi ki probability nahi.",
+      presetApartment: "Preset: pur-sukoon apartment", presetYard: "Preset: sargarm ghar + yard",
+      presetCat: "Preset: sirf billi", presetWeak: "Preset: kamzor fit",
+      labelHome: "1. Ghar", home0: "Apartment", home1: "Ghar", home2: "Ghar + yard",
+      labelActivity: "2. Sargarmi", act0: "Pur-sukoon", act1: "Darmiyani", act2: "Bohat sargarm",
+      labelKids: "3. Ghar mein bachay", kids0: "Koi nahi", kids1: "Baray bachay", kids2: "Chhotay bachay",
+      labelExp: "4. Pet ka tajurba", exp0: "Pehla pet", exp1: "Kuch tajurba", exp2: "Tajurbay wala",
+      labelHours: "5. Roz kitnay ghantay de sakte hain", labelBudget: "6. Budget (RM / mahina)",
+      labelKind: "7. Billi ya kutta?", kind0: "Dono theek hain", kind1: "Billi", kind2: "Kutta",
+      labelAlone: "8. Roz pet kitnay ghantay akela rahega",
+      showTop3: "Top-3 matches dikhayen",
+      shareBtn: "Share link copy karein (doosray phone par wahi match)",
+      clearBtn: "Saved data clear karein",
+      savedNote: "Aap ke inputs is device par save hotay hain — page band karke dobara kholen to wahi match wapas aayega. Share link se doosra phone bhi wahi match usi zaban mein dekh sakta hai. Koi server/account nahi.",
+      clearedNote: "Saved data clear ho gaya. Naye inputs phir se is device par save honge. Zaban ki pasand mehfooz hai.",
+      shareCopied: "Share link copy ho gaya — doosray phone par kholen to wahi match usi zaban mein dikhega: ",
+      shareLink: "Share link: ",
+      sponsorH: "4 · Sponsor Agent — 60%+ eligibility",
+      sponsorSimSmall: "Ye sirf demo eligibility hai. Koi asal sponsor, paisa, khana ya claim nahi milta.",
+      labelPet: "Pet", labelPct: "Compatibility %",
+      checkEligibility: "Eligibility check karein (SIMULATED)",
+      manifestH: "5 · Public agent network — <code>agents.json</code>",
+      manifestIntro: "Doosray agents/tools is site ko <a href=\"agents.json\"><code>agents.json</code></a> se discover kar sakte hain: network, teen agents, un ki capabilities, inputs aur outputs wahan likhay hain. Runtime <code>runtime.js</code> hai aur poora browser mein chalta hai.",
+      thAgent: "Agent", thCaps: "Capabilities",
+      honesty: "<b>Saaf baat:</b> sample pet profiles hain; score compatibility ka andaza hai, adoption kamyabi ki probability nahi. Sponsor meal <b>SIMULATED</b> hai — asal sponsor, payment, khana ya claim maujood nahi. Adopt karne se pehle pet se milen aur shelter se baat karein.",
+      blurbGuide: "Request samajh kar sahi agent ke paas bhejta hai.",
+      blurbMatch: "8 inputs se 12 sample pets score karke top-3 wajah, warnings aur har input ki tafseel ke saath deta hai.",
+      blurbSponsor: "60%+ par SIMULATED meal eligibility batata hai. Asal payment/claim nahi.",
+      talkToAgent: "Is agent se baat karein", you: "Aap",
+      welcome: "Assalam-o-Alaikum! Pet match chahiye ya sponsor meal (SIMULATED) samajhna hai? Neeche likhen ya quick example tap karein.",
+      estCost: function (p) { return "takreeban RM" + p.monthlyCostRM + "/mahina · " + p.careHrsPerDay + " ghantay/roz dekh-bhaal"; },
+      why: "Wajah:", watchOut: "Khayal rakhen:",
+      sponsorCheck: "Sponsor check karein (SIMULATED)",
+      breakdownLabel: function (name) { return name + " ke har input ki tafseel"; },
+      compatLabel: function (name) { return name + " ki compatibility ka andaza"; },
+      mealOption: function (p) { return p.emoji + " " + p.name + " — simulated khana RM" + p.mealRM; },
+      eligible: function (rm) { return "✅ Eligible (simulated): RM" + rm; },
+      notEligible: function (gap) { return "❌ Eligible nahi — 60% se " + gap.toFixed(1) + " points neeche"; }
+    }
   };
+  var SAVE_KEY = "pawmatch_agent_saved_v1";
+  var LANG_KEY = "pawmatch_agent_lang_v1";
+  var lang = "en";
+  function t() { return T[lang]; }
+  function blurb(id) { return id === "guide" ? t().blurbGuide : id === "match" ? t().blurbMatch : t().blurbSponsor; }
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function scrollToId(id) {
     document.getElementById(id).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
   }
 
-  document.getElementById("agentCards").innerHTML = A.MANIFEST.agents.map(function (a) {
-    return '<article class="card agent-card" data-agent="' + a.id + '"><div class="emoji" aria-hidden="true">' + icons[a.id] + '</div><h3>' + esc(a.name) + '</h3><p>' + esc(blurbs[a.id]) + '</p><p>' + a.capabilities.map(function (c) { return '<span class="badge">' + esc(c) + '</span>'; }).join(" ") + '</p><button type="button" class="ghost pick-agent" data-agent="' + a.id + '">Is agent se baat karein</button></article>';
-  }).join("");
-  document.getElementById("capTable").innerHTML = A.MANIFEST.agents.map(function (a) {
-    return "<tr><td><b>" + esc(a.name) + "</b> (<code>" + a.id + "</code>)</td><td>" + a.capabilities.map(esc).join(", ") + "</td></tr>";
-  }).join("");
-  document.getElementById("sponsorPet").innerHTML = A.PETS.map(function (p) {
-    return '<option value="' + p.id + '">' + p.emoji + " " + esc(p.name) + " — simulated meal RM" + p.mealRM + "</option>";
-  }).join("");
+  function renderAgents() {
+    document.getElementById("agentCards").innerHTML = A.MANIFEST.agents.map(function (a) {
+      return '<article class="card agent-card" data-agent="' + a.id + '"><div class="emoji" aria-hidden="true">' + icons[a.id] + '</div><h3>' + esc(a.name) + '</h3><p>' + esc(blurb(a.id)) + '</p><p>' + a.capabilities.map(function (c) { return '<span class="badge">' + esc(c) + '</span>'; }).join(" ") + '</p><button type="button" class="ghost pick-agent" data-agent="' + a.id + '">' + esc(t().talkToAgent) + '</button></article>';
+    }).join("");
+    document.querySelectorAll(".pick-agent").forEach(function (b) {
+      b.addEventListener("click", function () {
+        setActive(b.dataset.agent);
+        addMsg(icons[b.dataset.agent] + " " + b.dataset.agent + " agent", blurb(b.dataset.agent), "agent");
+        scrollToId(b.dataset.agent === "guide" ? "chatH" : b.dataset.agent);
+      });
+    });
+  }
+  function renderCapTable() {
+    document.getElementById("capTable").innerHTML = A.MANIFEST.agents.map(function (a) {
+      return "<tr><td><b>" + esc(a.name) + "</b> (<code>" + a.id + "</code>)</td><td>" + a.capabilities.map(esc).join(", ") + "</td></tr>";
+    }).join("");
+  }
+  function renderSponsorPets() {
+    var sel = document.getElementById("sponsorPet");
+    var keep = sel.value;
+    sel.innerHTML = A.PETS.map(function (p) {
+      return '<option value="' + p.id + '">' + esc(t().mealOption(p)) + "</option>";
+    }).join("");
+    if (keep) sel.value = keep;
+  }
 
   function setActive(id) {
     document.querySelectorAll(".agent-card").forEach(function (el) { el.classList.toggle("active", el.dataset.agent === id); });
@@ -165,10 +305,15 @@
     document.getElementById("chatLog").appendChild(div);
     div.scrollIntoView({ block: "nearest" });
   }
+  function resetChat() {
+    document.getElementById("chatLog").innerHTML = "";
+    addMsg("🧭 Guide Agent", t().welcome, "agent");
+    setActive("guide");
+  }
   function sendToGuide(text) {
     if (!text.trim()) return;
-    addMsg("You", text, "user");
-    var r = A.handleMessage("guide", { message: text });
+    addMsg(t().you, text, "user");
+    var r = A.handleMessage("guide", { message: text, lang: lang });
     addMsg("🧭 Guide Agent → " + r.route, r.reply, "agent");
     setActive(r.route);
     if (r.route === "match") scrollToId("match");
@@ -180,13 +325,6 @@
     sendToGuide(input.value); input.value = "";
   });
   document.querySelectorAll(".quick").forEach(function (b) { b.addEventListener("click", function () { sendToGuide(b.textContent); }); });
-  document.querySelectorAll(".pick-agent").forEach(function (b) {
-    b.addEventListener("click", function () {
-      setActive(b.dataset.agent);
-      addMsg(icons[b.dataset.agent] + " " + b.dataset.agent + " agent", blurbs[b.dataset.agent], "agent");
-      scrollToId(b.dataset.agent === "guide" ? "chatH" : b.dataset.agent);
-    });
-  });
 
   var presets = {
     apartment: { home: 0, activity: 0, kids: 0, experience: 0, hoursPerDay: 3, budgetRMPerMonth: 150, preferredKind: 0, aloneHoursPerDay: 4 },
@@ -206,22 +344,22 @@
     runMatch(); saveInputs();
   }
   function breakdownHtml(p) {
-    return '<ul class="breakdown" aria-label="Per-input breakdown for ' + esc(p.name) + '">' + p.breakdown.map(function (b) {
+    return '<ul class="breakdown" aria-label="' + esc(t().breakdownLabel(p.name)) + '">' + p.breakdown.map(function (b) {
       return "<li><span>" + esc(b.label) + "</span><b>" + b.scorePercent + '%</b><span class="bar ' + b.status + '"><i style="width:' + b.scorePercent + '%"></i></span></li>';
     }).join("") + "</ul>";
   }
   function runMatch() {
-    var top = A.handleMessage("match", { inputs: readInputs() }).topThree;
+    var top = A.handleMessage("match", { inputs: readInputs(), lang: lang }).topThree;
     setActive("match");
     document.getElementById("matchResults").innerHTML = top.map(function (p, i) {
-      return '<article class="card"><div class="emoji" aria-hidden="true">' + p.emoji + '</div><h3>#' + (i + 1) + " " + esc(p.name) + " · " + esc(p.kind) + '</h3>' +
-        '<p class="muted">' + esc(p.trait) + " · est. RM" + p.monthlyCostRM + "/month · " + p.careHrsPerDay + "h/day care</p>" +
+      return '<article class="card"><div class="emoji" aria-hidden="true">' + p.emoji + '</div><h3>#' + (i + 1) + " " + esc(p.name) + " · " + esc(p.kindLabel) + '</h3>' +
+        '<p class="muted">' + esc(p.trait) + " · " + esc(t().estCost(p)) + "</p>" +
         '<div class="score">' + p.compatibilityPercent.toFixed(1) + '%</div>' +
-        '<div class="meter" role="progressbar" aria-label="Compatibility estimate for ' + esc(p.name) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(p.compatibilityPercent) + '"><i style="width:' + p.compatibilityPercent + '%"></i></div>' +
+        '<div class="meter" role="progressbar" aria-label="' + esc(t().compatLabel(p.name)) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(p.compatibilityPercent) + '"><i style="width:' + p.compatibilityPercent + '%"></i></div>' +
         "<p><b>" + esc(p.summary) + "</b></p>" + breakdownHtml(p) +
-        "<p><b>Wajah / Why:</b></p><ul>" + p.reasons.map(function (r) { return "<li>✅ " + esc(r) + "</li>"; }).join("") + "</ul>" +
-        (p.warnings.length ? "<p><b>Khayal / Watch out:</b></p><ul>" + p.warnings.map(function (w) { return "<li>⚠ " + esc(w) + "</li>"; }).join("") + "</ul>" : "") +
-        '<button type="button" class="secondary check-sponsor" data-pet="' + p.petId + '" data-pct="' + p.compatibilityPercent + '">Sponsor check (SIMULATED)</button></article>';
+        "<p><b>" + esc(t().why) + "</b></p><ul>" + p.reasons.map(function (r) { return "<li>✅ " + esc(r) + "</li>"; }).join("") + "</ul>" +
+        (p.warnings.length ? "<p><b>" + esc(t().watchOut) + "</b></p><ul>" + p.warnings.map(function (w) { return "<li>⚠ " + esc(w) + "</li>"; }).join("") + "</ul>" : "") +
+        '<button type="button" class="secondary check-sponsor" data-pet="' + p.petId + '" data-pct="' + p.compatibilityPercent + '">' + esc(t().sponsorCheck) + '</button></article>';
     }).join("");
     document.querySelectorAll(".check-sponsor").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -233,7 +371,6 @@
     });
     return top;
   }
-  var SAVE_KEY = "pawmatch_agent_saved_v1";
   function saveInputs() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(readInputs())); } catch (e) {} }
   function restoreInputs() {
     var fromHash = null;
@@ -246,38 +383,76 @@
   inputIds.forEach(function (id) { document.getElementById(id).addEventListener("change", saveInputs); });
   document.getElementById("clearBtn").addEventListener("click", function () {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    document.getElementById("savedNote").textContent = "Saved data clear ho gaya. Naye inputs phir se is device par save honge.";
+    document.getElementById("savedNote").textContent = t().clearedNote;
   });
   document.getElementById("shareBtn").addEventListener("click", function () {
     saveInputs();
     var vals = inputIds.map(function (id) { return document.getElementById(id).value; }).join(",");
-    var url = location.origin + location.pathname + "#m=" + vals;
+    var url = location.origin + location.pathname + "#m=" + vals + "&l=" + lang;
     var note = document.getElementById("savedNote");
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { note.textContent = "Share link copy ho gaya — doosray phone par kholen to wahi match dikhega: " + url; },
-        function () { note.textContent = "Share link: " + url; });
-    } else { note.textContent = "Share link: " + url; }
+      navigator.clipboard.writeText(url).then(function () { note.textContent = t().shareCopied + url; },
+        function () { note.textContent = t().shareLink + url; });
+    } else { note.textContent = t().shareLink + url; }
   });
   document.querySelectorAll("[data-preset]").forEach(function (b) { b.addEventListener("click", function () { applyPreset(b.dataset.preset); }); });
 
   function runSponsor() {
-    var r = A.handleMessage("sponsor", { petId: document.getElementById("sponsorPet").value, compatibilityPercent: +document.getElementById("sponsorPct").value });
+    var r = A.handleMessage("sponsor", { petId: document.getElementById("sponsorPet").value, compatibilityPercent: +document.getElementById("sponsorPct").value, lang: lang });
     setActive("sponsor");
     document.getElementById("sponsorResult").innerHTML =
-      '<div class="simulated">SIMULATED</div><p class="' + (r.eligible ? "" : "warning") + '"><b>' + (r.eligible ? "✅ Eligible (simulated): RM" + r.simulatedMealRM : "❌ Not eligible — " + r.gapPercent.toFixed(1) + " points below 60%") + "</b><br>" + esc(r.reply) + "</p>";
+      '<div class="simulated">SIMULATED</div><p class="' + (r.eligible ? "" : "warning") + '"><b>' + esc(r.eligible ? t().eligible(r.simulatedMealRM) : t().notEligible(r.gapPercent)) + "</b><br>" + esc(r.reply) + "</p>";
     return r;
   }
   document.getElementById("sponsorForm").addEventListener("submit", function (e) { e.preventDefault(); runSponsor(); });
 
-  // Screenshot-ready states for the parent/browser: ?shot=guide|match|sponsor|weak|cat
+  function applyLang(next) {
+    lang = next === "ur" ? "ur" : "en";
+    document.documentElement.lang = lang === "ur" ? "ur-Latn" : "en";
+    document.querySelectorAll(".lang-switch button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.lang === lang ? "true" : "false");
+    });
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var v = t()[el.dataset.i18n]; if (typeof v === "string") el.textContent = v;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+      var v = t()[el.dataset.i18nHtml]; if (typeof v === "string") el.innerHTML = v;
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+      var v = t()[el.dataset.i18nPh]; if (typeof v === "string") el.placeholder = v;
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      var v = t()[el.dataset.i18nAria]; if (typeof v === "string") el.setAttribute("aria-label", v);
+    });
+    document.getElementById("savedNote").textContent = t().savedNote;
+    renderAgents(); renderCapTable(); renderSponsorPets();
+    runMatch(); runSponsor(); resetChat();
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+  }
+  document.querySelectorAll(".lang-switch button").forEach(function (b) {
+    b.addEventListener("click", function () { applyLang(b.dataset.lang); });
+  });
+
+  // Language priority: share-link &l= > ?lang= > saved choice > English.
+  // Old share links without &l= keep working (saved/default language).
+  function initialLang() {
+    var m = location.hash.match(/[&#]l=(en|ur)\b/);
+    if (m) return m[1];
+    var q = new URLSearchParams(location.search).get("lang");
+    if (q === "en" || q === "ur") return q;
+    try { var saved = localStorage.getItem(LANG_KEY); if (saved === "en" || saved === "ur") return saved; } catch (e) {}
+    return "en";
+  }
+
+  // Screenshot-ready states: ?shot=guide|match|sponsor|weak|cat
   var shot = new URLSearchParams(location.search).get("shot");
-  addMsg("🧭 Guide Agent", "Assalam-o-Alaikum! Pet match chahiye ya sponsor meal (SIMULATED) samajhna hai? Neeche likhen ya quick example tap karein.", "agent");
-  setActive("guide");
+  restoreInputs();
+  applyLang(initialLang());
   if (shot === "match") { applyPreset("apartment"); document.getElementById("match").scrollIntoView(); }
   else if (shot === "cat") { applyPreset("cat"); document.getElementById("match").scrollIntoView(); }
   else if (shot === "weak") { applyPreset("weak"); document.getElementById("match").scrollIntoView(); }
   else if (shot === "sponsor") { applyPreset("apartment"); runSponsor(); document.getElementById("sponsor").scrollIntoView(); }
-  else { restoreInputs(); runMatch(); runSponsor(); setActive("guide"); }
+  else { setActive("guide"); }
 })();
 </script>
 </body>

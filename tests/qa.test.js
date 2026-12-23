@@ -145,14 +145,72 @@ for (let i = 0; i < 5000; i++) A.matchPets(apartment);
 const matchMs = Date.now() - t0;
 check("speed: 5000 matches (12 pets) under 500ms (took " + matchMs + "ms)", matchMs < 500);
 const totalBytes = ["index.html","runtime.js","agents.json"].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-check("page weight under 48KB (is " + totalBytes + " bytes)", totalBytes < 48000);
+check("page weight under 70KB incl. 2-language dictionary (is " + totalBytes + " bytes)", totalBytes < 70000);
 
 // --- Kami audit 23 Dec 2026: data-save + multi-device share ---
 check("persistence: inputs saved to localStorage", /localStorage\.setItem\(SAVE_KEY/.test(html));
-check("persistence: saved inputs restored on load", /restoreInputs\(\); runMatch/.test(html));
+check("persistence: saved inputs restored on load", /restoreInputs\(\);\s*applyLang/.test(html) && /runMatch\(\); runSponsor\(\); resetChat\(\);/.test(html));
 check("persistence: clear saved data button", /clearBtn/.test(html) && /localStorage\.removeItem\(SAVE_KEY\)/.test(html));
 check("multi-device: share link encodes inputs in hash", /#m=/.test(html) && /location\.hash\.match/.test(html));
 check("honesty: saved-on-device note shown to user", /is device par save/.test(html));
+
+
+// --- Language switch 23 Dec 2026: English default, pure Roman Urdu option ---
+check("lang: switch buttons present (English/Roman Urdu)",
+  html.includes('data-lang="en"') && html.includes('data-lang="ur"') && html.includes('class="lang-switch"'));
+check("lang: default is English (html lang + pressed state)",
+  html.includes('<html lang="en">') && /data-lang="en" aria-pressed="true"/.test(html) &&
+  /data-lang="ur" aria-pressed="false"/.test(html));
+check("lang: runtime default language is en", A.DEFAULT_LANGUAGE === "en" &&
+  A.SUPPORTED_LANGUAGES.join(",") === "en,ur");
+check("lang: choice saved on device", /localStorage\.setItem\(LANG_KEY, lang\)/.test(html) &&
+  /localStorage\.getItem\(LANG_KEY\)/.test(html));
+check("lang: share link carries language", /"#m=" \+ vals \+ "&l=" \+ lang/.test(html));
+check("lang: share-link language parsed, old links without &l= still work",
+  /location\.hash\.match\(\/\[&#\]l=\(en\|ur\)/.test(html) && /location\.hash\.match\(\/m=/.test(html));
+check("lang: document lang switches en/ur-Latn", /documentElement\.lang = lang === "ur" \? "ur-Latn" : "en"/.test(html));
+const urTop = A.matchPets(apartment, 3, "ur");
+const enTop = A.matchPets(apartment, 3, "en");
+eq("lang: ur top-1 same pet/score as en", urTop[0].name + urTop[0].compatibilityPercent,
+   enTop[0].name + enTop[0].compatibilityPercent);
+check("lang: ur reasons are Roman Urdu", urTop[0].reasons.some(r => /aap ka ghar/.test(r)) &&
+  urTop.every(p => p.reasons.concat(p.warnings).every(r => !/your home|energy levels|fits your|checks pass/.test(r))));
+check("lang: en reasons have no Roman Urdu", enTop.every(p =>
+  p.reasons.concat(p.warnings).every(r => !/aap|ghantay|mahina|billi|kutta|bachay/.test(r))));
+check("lang: ur summary/kind/trait localized", /mazboot fit hai/.test(urTop[0].summary) &&
+  urTop[0].kindLabel === "Billi" && /pur-sukoon/.test(urTop[0].trait));
+check("lang: en summary/kind/trait English", /strong fit/.test(enTop[0].summary) &&
+  enTop[0].kindLabel === "Cat" && /calm/.test(enTop[0].trait));
+check("lang: breakdown labels localized both ways",
+  urTop[0].breakdown[0].label === "Ghar" && enTop[0].breakdown[0].label === "Home" &&
+  urTop[0].breakdown[6].label === "Billi ya kutta" && enTop[0].breakdown[6].label === "Cat or dog");
+const urWeak = A.matchPets(weak, 3, "ur");
+check("lang: ur warnings localized with numbers", urWeak[0].warnings.length > 0 &&
+  urWeak[0].warnings.every(w => !/your|needs a more|comfortable alone/.test(w)));
+check("lang: sponsor reply ur SIMULATED + Roman Urdu",
+  /SIMULATED/.test(A.sponsorEligibility("milo", 86.2, "ur").reply) &&
+  /Asal sponsor, payment, khana ya claim maujood nahi/.test(A.sponsorEligibility("milo", 86.2, "ur").reply));
+check("lang: sponsor reply en SIMULATED + English, no Roman Urdu",
+  /No real sponsor, payment, meal, or claim exists/.test(A.sponsorEligibility("milo", 86.2, "en").reply) &&
+  !/aap|maujood|khana/.test(A.sponsorEligibility("milo", 86.2, "en").reply));
+check("lang: guide replies pure per language",
+  /Routing you to the Match Agent/.test(A.guideRoute("I want a cat", "en").reply) &&
+  !/bhej raha/.test(A.guideRoute("I want a cat", "en").reply) &&
+  /Match Agent ke paas bhej raha hoon/.test(A.guideRoute("billi chahiye", "ur").reply) &&
+  !/Routing you/.test(A.guideRoute("billi chahiye", "ur").reply));
+check("lang: handleMessage passes lang through",
+  /Sab se achha match/.test(A.handleMessage("match", { inputs: apartment, lang: "ur" }).reply) &&
+  /Top match/.test(A.handleMessage("match", { inputs: apartment, lang: "en" }).reply) &&
+  /SIMULATED/.test(A.handleMessage("sponsor", { petId: "milo", compatibilityPercent: 90, lang: "ur" }).reply));
+check("lang: unknown language falls back to English",
+  /strong fit/.test(A.matchPets(apartment, 1, "fr")[0].summary));
+check("lang: static default UI is English (no mixed headings)",
+  html.includes("1 · Three agents") && html.includes("2 · Talk to an agent") &&
+  html.includes("Show top-3 matches") && !html.includes("Teen agents / Three agents") &&
+  !html.includes("Wajah / Why") && !html.includes("Bhejen / Send"));
+check("lang: ur dictionary covers headings/buttons/sponsor",
+  html.includes("1 · Teen agents") && html.includes("Top-3 matches dikhayen") &&
+  html.includes("Eligibility check karein (SIMULATED)") && html.includes("Share link copy karein"));
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
 process.exit(failed ? 1 : 0);
