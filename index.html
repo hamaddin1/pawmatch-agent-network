@@ -25,7 +25,12 @@
   .simulated small{display:block;font-size:1rem;font-weight:700;letter-spacing:0}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 4px 18px rgba(80,50,20,.06)}
-  .card.active{outline:3px solid var(--brand)} .emoji{font-size:2rem} .muted{color:var(--muted)} .badge{display:inline-block;background:var(--ok);color:var(--brand2);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.85rem;margin:2px 0}
+  .card.active{outline:3px solid var(--brand)}
+  #agentCards{grid-template-columns:repeat(3,1fr)}
+  .agent-card{cursor:pointer} .agent-card.active{background:var(--ok)}
+  .agent-card button{width:100%;min-height:52px}
+  [hidden]{display:none!important}
+  @media (max-width:640px){#agentCards{gap:8px}.agent-card{padding:10px}.agent-card .badge{display:none}.agent-card p{font-size:.85rem}.agent-card h3{font-size:1rem;margin:.3em 0}.agent-card button{padding:10px 4px;font-size:.9rem}} .emoji{font-size:2rem} .muted{color:var(--muted)} .badge{display:inline-block;background:var(--ok);color:var(--brand2);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.85rem;margin:2px 0}
   button{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:800;cursor:pointer;font-size:1rem;min-height:48px;touch-action:manipulation}
   button.secondary{background:var(--brand2)} button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
   button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -60,17 +65,18 @@
   <h1>🐾 PawMatch Agent Network</h1>
   <p class="lede" data-i18n-html="lede">Talk to three agents: <b>Guide</b> routes your request, <b>Match</b> uses 8 inputs to rank the top 3 of 12 sample pets with reasons, and <b>Sponsor</b> explains meal eligibility at 60%+. Everything runs in your browser — <b>no server, account, fee, or card</b>, and your data never leaves your device.</p>
   <div class="simulated" role="alert"><span data-i18n="simTitle">⚠ SIMULATED SPONSOR MEAL ⚠</span><small data-i18n="simSmall">Demo only — no real sponsor, payment, meal, or claim exists.</small></div>
-  <p class="row"><a href="agents.json"><button type="button" data-i18n="manifestBtn">View agents.json (public manifest)</button></a><a href="#match"><button type="button" class="secondary" data-i18n="startMatch">Start matching</button></a></p>
+  <p class="row"><a href="agents.json"><button type="button" data-i18n="manifestBtn">View agents.json (public manifest)</button></a><a href="#match" id="startMatchLink"><button type="button" class="secondary" data-i18n="startMatch">Start matching</button></a></p>
 </header>
 
 <main id="main">
   <section data-screenshot="agents" aria-labelledby="agentsH">
     <h2 id="agentsH" data-i18n="agentsH">1 · Three agents</h2>
-    <div class="grid" id="agentCards"></div>
+    <p class="muted" data-i18n="agentsHint">Tap an agent — only its panel opens below.</p>
+    <div class="grid" id="agentCards" role="tablist" aria-label="Choose an agent" data-i18n-aria="agentsTabLabel"></div>
   </section>
 
-  <section class="card" data-screenshot="chat" aria-labelledby="chatH">
-    <h2 id="chatH" data-i18n="chatH">2 · Talk to an agent</h2>
+  <section class="card" id="guidePanel" role="tabpanel" aria-labelledby="tab-guide" data-screenshot="chat">
+    <h2 id="chatH" tabindex="-1" data-i18n="chatH">2 · Talk to an agent</h2>
     <p class="muted" data-i18n="chatIntro">Write to the Guide and it will send you to the right agent. Quick examples:</p>
     <p class="row">
       <button type="button" class="ghost quick" data-i18n="quick1">I want a cat for my apartment</button>
@@ -87,7 +93,7 @@
     </form>
   </section>
 
-  <section class="card" id="match" data-screenshot="match" aria-labelledby="matchH">
+  <section class="card" id="match" role="tabpanel" aria-labelledby="tab-match" data-screenshot="match" hidden>
     <h2 id="matchH" tabindex="-1" data-i18n="matchH">3 · Match Agent — 8 inputs, 12 pets, top 3</h2>
     <p class="muted" data-i18n="matchIntro">Sample pets: Milo, Bella, Kopi, Raja, Siti, Ah Boy, Luna, Rocky, Mimi, Bruno, Zara, Tommy. The % is a compatibility estimate, not the probability of a successful adoption.</p>
     <p class="row">
@@ -114,9 +120,11 @@
     <div id="matchResults" class="grid" aria-live="polite"></div>
   </section>
 
-  <section class="card" id="sponsor" data-screenshot="sponsor" aria-labelledby="sponsorH">
+  <section class="card" id="sponsor" role="tabpanel" aria-labelledby="tab-sponsor" data-screenshot="sponsor" hidden>
     <h2 id="sponsorH" tabindex="-1" data-i18n="sponsorH">4 · Sponsor Agent — 60%+ eligibility</h2>
     <div class="simulated" role="alert">SIMULATED<small data-i18n="sponsorSimSmall">This is demo eligibility only. No real sponsor, money, food, or claim is given.</small></div>
+    <p class="muted" data-i18n="sponsorIntro">Eligibility starts at 60% compatibility. Your current top match status is below; you can also test any pet and % manually.</p>
+    <div id="sponsorMatchStatus" aria-live="polite"></div>
     <form id="sponsorForm">
       <div class="form-grid">
         <div><label for="sponsorPet" data-i18n="labelPet">Pet</label><select id="sponsorPet"></select></div>
@@ -156,7 +164,7 @@
       simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
       simSmall: "Demo only — no real sponsor, payment, meal, or claim exists.",
       manifestBtn: "View agents.json (public manifest)", startMatch: "Start matching",
-      agentsH: "1 · Three agents", chatH: "2 · Talk to an agent",
+      agentsH: "1 · Three agents", agentsHint: "Tap an agent — only its panel opens below.", agentsTabLabel: "Choose an agent", chatH: "2 · Talk to an agent",
       chatIntro: "Write to the Guide and it will send you to the right agent. Quick examples:",
       quick1: "I want a cat for my apartment",
       quick2: "How does the sponsor meal eligibility work?",
@@ -185,6 +193,14 @@
       shareCopied: "Share link copied — open it on another phone to see the same match in the same language: ",
       shareLink: "Share link: ",
       sponsorH: "4 · Sponsor Agent — 60%+ eligibility",
+      sponsorIntro: "Eligibility 60% compatibility se shuru hoti hai. Aap ke current top match ki halat neeche hai; koi bhi pet aur % khud bhi test kar sakte hain.",
+      sponsorStatusNone: "Abhi koi match nahi — pehle Match Agent chalayen, phir yahan apne top pet ki SIMULATED eligibility dekhen.",
+      sponsorStatusEligible: function (p) { return "Aap ka current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) 60%+ par hai — SIMULATED meal eligibility: HAAN. Asal sponsor, paisa, khana ya claim nahi hai."; },
+      sponsorStatusNot: function (p) { return "Aap ka current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) 60% se " + (60 - p.compatibilityPercent).toFixed(1) + " points neeche hai — SIMULATED meal eligibility: NAHI. Asal sponsor, paisa, khana ya claim nahi hai."; },
+      sponsorIntro: "Eligibility starts at 60% compatibility. Your current top match status is below; you can also test any pet and % manually.",
+      sponsorStatusNone: "No match yet — run the Match Agent first, then come back here to see SIMULATED eligibility for your top pet.",
+      sponsorStatusEligible: function (p) { return "Your current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) is at 60%+ — SIMULATED meal eligibility: YES. No real sponsor, money, food, or claim."; },
+      sponsorStatusNot: function (p) { return "Your current top match " + p.name + " (" + p.compatibilityPercent.toFixed(1) + "%) is " + (60 - p.compatibilityPercent).toFixed(1) + " points below 60% — SIMULATED meal eligibility: NO. No real sponsor, money, food, or claim."; },
       sponsorSimSmall: "This is demo eligibility only. No real sponsor, money, food, or claim is given.",
       labelPet: "Pet", labelPct: "Compatibility %",
       checkEligibility: "Check eligibility (SIMULATED)",
@@ -213,7 +229,7 @@
       simTitle: "⚠ SIMULATED SPONSOR MEAL ⚠",
       simSmall: "Sirf demo hai — asal sponsor, payment, khana ya claim bilkul nahi hai.",
       manifestBtn: "agents.json dekhen (public manifest)", startMatch: "Match shuru karein",
-      agentsH: "1 · Teen agents", chatH: "2 · Agent se baat karein",
+      agentsH: "1 · Teen agents", agentsHint: "Agent tap karein — sirf usi ka panel neeche khulega.", agentsTabLabel: "Agent chunein", chatH: "2 · Agent se baat karein",
       chatIntro: "Guide ko likhen — woh sahi agent ke paas bhej dega. Quick examples:",
       quick1: "Mujhe apartment ke liye billi chahiye",
       quick2: "Sponsor meal kaise eligible hota hai?",
@@ -270,6 +286,8 @@
   var CHAT_LIMIT = 50;      // keep only the last 50 messages on this device
   var CHAT_TEXT_MAX = 1000; // per-message cap so storage cannot balloon
   var lang = "en";
+  var PANEL_IDS = { guide: "guidePanel", match: "match", sponsor: "sponsor" };
+  var activePanel = "guide", lastTop = null, matchReady = false;
   function t() { return T[lang]; }
   function blurb(id) { return id === "guide" ? t().blurbGuide : id === "match" ? t().blurbMatch : t().blurbSponsor; }
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -279,14 +297,23 @@
 
   function renderAgents() {
     document.getElementById("agentCards").innerHTML = A.MANIFEST.agents.map(function (a) {
-      return '<article class="card agent-card" data-agent="' + a.id + '"><div class="emoji" aria-hidden="true">' + icons[a.id] + '</div><h3>' + esc(a.name) + '</h3><p>' + esc(blurb(a.id)) + '</p><p>' + a.capabilities.map(function (c) { return '<span class="badge">' + esc(c) + '</span>'; }).join(" ") + '</p><button type="button" class="ghost pick-agent" data-agent="' + a.id + '">' + esc(t().talkToAgent) + '</button></article>';
+      return '<article class="card agent-card' + (a.id === activePanel ? " active" : "") + '" data-agent="' + a.id + '"><div class="emoji" aria-hidden="true">' + icons[a.id] + '</div><h3>' + esc(a.name) + '</h3><p>' + esc(blurb(a.id)) + '</p><p>' + a.capabilities.map(function (c) { return '<span class="badge">' + esc(c) + '</span>'; }).join(" ") + '</p><button type="button" class="ghost pick-agent" role="tab" id="tab-' + a.id + '" aria-controls="' + PANEL_IDS[a.id] + '" aria-selected="' + (a.id === activePanel) + '" tabindex="' + (a.id === activePanel ? 0 : -1) + '" data-agent="' + a.id + '">' + esc(t().talkToAgent) + '</button></article>';
     }).join("");
     document.querySelectorAll(".pick-agent").forEach(function (b) {
-      b.addEventListener("click", function () {
-        setActive(b.dataset.agent);
-        addMsg(icons[b.dataset.agent] + " " + b.dataset.agent + " agent", blurb(b.dataset.agent), "agent");
-        scrollToId(b.dataset.agent === "guide" ? "chatH" : b.dataset.agent);
+      b.addEventListener("click", function (e) { e.stopPropagation(); openPanel(b.dataset.agent, { scroll: true }); });
+      b.addEventListener("keydown", function (e) {
+        var ids = ["guide", "match", "sponsor"], i = ids.indexOf(b.dataset.agent), n = null;
+        if (e.key === "ArrowRight") n = ids[(i + 1) % 3];
+        else if (e.key === "ArrowLeft") n = ids[(i + 2) % 3];
+        else if (e.key === "Home") n = "guide";
+        else if (e.key === "End") n = "sponsor";
+        else return;
+        e.preventDefault(); openPanel(n);
+        var tab = document.getElementById("tab-" + n); if (tab) tab.focus();
       });
+    });
+    document.querySelectorAll(".agent-card").forEach(function (card) {
+      card.addEventListener("click", function () { openPanel(card.dataset.agent, { scroll: true }); });
     });
   }
   function renderCapTable() {
@@ -305,6 +332,20 @@
 
   function setActive(id) {
     document.querySelectorAll(".agent-card").forEach(function (el) { el.classList.toggle("active", el.dataset.agent === id); });
+  }
+  // One agent panel at a time: tapping a card/tab opens only its panel
+  // below the cards and hides the other two, so the page stays short.
+  function openPanel(id, opts) {
+    if (!PANEL_IDS[id]) id = "guide";
+    activePanel = id;
+    Object.keys(PANEL_IDS).forEach(function (k) {
+      document.getElementById(PANEL_IDS[k]).hidden = k !== id;
+      var tab = document.getElementById("tab-" + k);
+      if (tab) { tab.setAttribute("aria-selected", k === id ? "true" : "false"); tab.tabIndex = k === id ? 0 : -1; }
+    });
+    setActive(id);
+    if (opts && opts.scroll) scrollToId(PANEL_IDS[id]);
+    return id;
   }
   // Chat history lives only in this device's localStorage — no server.
   // Restored entries are re-validated and rendered through esc(), so a
@@ -355,7 +396,6 @@
     document.getElementById("chatLog").innerHTML = "";
     if (chatHistory.length) { chatHistory.forEach(renderMsg); }
     else { renderMsg({ who: "🧭 Guide Agent", text: t().welcome, cls: "agent" }); }
-    setActive("guide");
   }
   document.getElementById("clearChatBtn").addEventListener("click", function () {
     chatHistory = [];
@@ -367,9 +407,7 @@
     addMsg(t().you, text, "user");
     var r = A.handleMessage("guide", { message: text, lang: lang });
     addMsg("🧭 Guide Agent → " + r.route, r.reply, "agent");
-    setActive(r.route);
-    if (r.route === "match") scrollToId("match");
-    if (r.route === "sponsor") scrollToId("sponsor");
+    if (r.route === "match" || r.route === "sponsor") openPanel(r.route, { scroll: true });
   }
   document.getElementById("chatForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -393,7 +431,7 @@
   function applyPreset(name) {
     var p = presets[name]; if (!p) return;
     inputIds.forEach(function (id) { document.getElementById(id).value = p[id]; });
-    runMatch(); saveInputs();
+    matchReady = true; runMatch(); saveInputs();
   }
   function breakdownHtml(p) {
     return '<ul class="breakdown" aria-label="' + esc(t().breakdownLabel(p.name)) + '">' + p.breakdown.map(function (b) {
@@ -402,7 +440,7 @@
   }
   function runMatch() {
     var top = A.handleMessage("match", { inputs: readInputs(), lang: lang }).topThree;
-    setActive("match");
+    lastTop = top; renderSponsorStatus();
     document.getElementById("matchResults").innerHTML = top.map(function (p, i) {
       return '<article class="card"><div class="emoji" aria-hidden="true">' + p.emoji + '</div><h3>#' + (i + 1) + " " + esc(p.name) + " · " + esc(p.kindLabel) + '</h3>' +
         '<p class="muted">' + esc(p.trait) + " · " + esc(t().estCost(p)) + "</p>" +
@@ -418,7 +456,7 @@
         document.getElementById("sponsorPet").value = b.dataset.pet;
         document.getElementById("sponsorPct").value = b.dataset.pct;
         runSponsor();
-        scrollToId("sponsor");
+        openPanel("sponsor", { scroll: true });
       });
     });
     return top;
@@ -427,11 +465,11 @@
   function restoreInputs() {
     var fromHash = null;
     try { var m = location.hash.match(/m=([0-9.,-]+)/); if (m) { var v = m[1].split(",").map(Number); if (v.length === inputIds.length && v.every(isFinite)) fromHash = v; } } catch (e) {}
-    if (fromHash) { inputIds.forEach(function (id, i) { document.getElementById(id).value = fromHash[i]; }); return true; }
-    try { var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (saved) { inputIds.forEach(function (id) { if (isFinite(+saved[id])) document.getElementById(id).value = saved[id]; }); return true; } } catch (e) {}
+    if (fromHash) { inputIds.forEach(function (id, i) { document.getElementById(id).value = fromHash[i]; }); matchReady = true; return true; }
+    try { var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (saved) { inputIds.forEach(function (id) { if (isFinite(+saved[id])) document.getElementById(id).value = saved[id]; }); matchReady = true; return true; } } catch (e) {}
     return false;
   }
-  document.getElementById("matchForm").addEventListener("submit", function (e) { e.preventDefault(); runMatch(); saveInputs(); });
+  document.getElementById("matchForm").addEventListener("submit", function (e) { e.preventDefault(); matchReady = true; runMatch(); saveInputs(); });
   inputIds.forEach(function (id) { document.getElementById(id).addEventListener("change", saveInputs); });
   document.getElementById("clearBtn").addEventListener("click", function () {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
@@ -447,11 +485,20 @@
         function () { note.textContent = t().shareLink + url; });
     } else { note.textContent = t().shareLink + url; }
   });
+  document.getElementById("startMatchLink").addEventListener("click", function (e) { e.preventDefault(); openPanel("match", { scroll: true }); });
   document.querySelectorAll("[data-preset]").forEach(function (b) { b.addEventListener("click", function () { applyPreset(b.dataset.preset); }); });
 
+  function renderSponsorStatus() {
+    var el = document.getElementById("sponsorMatchStatus"); if (!el) return;
+    if (!matchReady || !lastTop || !lastTop.length) {
+      el.innerHTML = '<p class="warning">' + esc(t().sponsorStatusNone) + "</p>"; return;
+    }
+    var p = lastTop[0], ok = p.compatibilityPercent >= 60;
+    el.innerHTML = '<p class="' + (ok ? "" : "warning") + '"><b>' +
+      esc(ok ? t().sponsorStatusEligible(p) : t().sponsorStatusNot(p)) + "</b></p>";
+  }
   function runSponsor() {
     var r = A.handleMessage("sponsor", { petId: document.getElementById("sponsorPet").value, compatibilityPercent: +document.getElementById("sponsorPct").value, lang: lang });
-    setActive("sponsor");
     document.getElementById("sponsorResult").innerHTML =
       '<div class="simulated">SIMULATED</div><p class="' + (r.eligible ? "" : "warning") + '"><b>' + esc(r.eligible ? t().eligible(r.simulatedMealRM) : t().notEligible(r.gapPercent)) + "</b><br>" + esc(r.reply) + "</p>";
     return r;
@@ -500,11 +547,19 @@
   var shot = new URLSearchParams(location.search).get("shot");
   restoreInputs();
   applyLang(initialLang());
-  if (shot === "match") { applyPreset("apartment"); document.getElementById("match").scrollIntoView(); }
-  else if (shot === "cat") { applyPreset("cat"); document.getElementById("match").scrollIntoView(); }
-  else if (shot === "weak") { applyPreset("weak"); document.getElementById("match").scrollIntoView(); }
-  else if (shot === "sponsor") { applyPreset("apartment"); runSponsor(); document.getElementById("sponsor").scrollIntoView(); }
-  else { setActive("guide"); }
+  if (shot === "match") { applyPreset("apartment"); openPanel("match", { scroll: true }); }
+  else if (shot === "cat") { applyPreset("cat"); openPanel("match", { scroll: true }); }
+  else if (shot === "weak") { applyPreset("weak"); openPanel("match", { scroll: true }); }
+  else if (shot === "sponsor") { applyPreset("apartment"); runSponsor(); openPanel("sponsor", { scroll: true }); }
+  else if (shot === "guide") { openPanel("guide"); }
+  else if (/[#&]m=/.test(location.hash)) { openPanel("match", { scroll: true }); }
+  else if (location.hash === "#match") { openPanel("match", { scroll: true }); }
+  else if (location.hash === "#sponsor") { openPanel("sponsor", { scroll: true }); }
+  else { openPanel("guide"); }
+  window.addEventListener("hashchange", function () {
+    if (location.hash === "#match") openPanel("match", { scroll: true });
+    else if (location.hash === "#sponsor") openPanel("sponsor", { scroll: true });
+  });
 })();
 </script>
 </body>

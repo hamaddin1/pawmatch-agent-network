@@ -145,7 +145,7 @@ for (let i = 0; i < 5000; i++) A.matchPets(apartment);
 const matchMs = Date.now() - t0;
 check("speed: 5000 matches (12 pets) under 500ms (took " + matchMs + "ms)", matchMs < 500);
 const totalBytes = ["index.html","runtime.js","agents.json"].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-check("page weight under 70KB incl. 2-language dictionary (is " + totalBytes + " bytes)", totalBytes < 70000);
+check("page weight under 75KB incl. 2-language dictionary + agent tabs (is " + totalBytes + " bytes)", totalBytes < 75000);
 
 // --- Kami audit 23 Dec 2026: data-save + multi-device share ---
 check("persistence: inputs saved to localStorage", /localStorage\.setItem\(SAVE_KEY/.test(html));
@@ -288,6 +288,110 @@ check("chat: XSS-safe rendering (esc on who+text, cls whitelist)",
   let threw = false;
   try { api.saveChat(); } catch (e) { threw = true; }
   check("chat fn: storage quota failure does not throw", !threw && api.history.length === 25);
+})();
+
+
+// --- Agent tabs 23 Dec 2026: one panel at a time under the cards ---
+check("tabs: tablist container with label both languages",
+  html.includes('id="agentCards" role="tablist"') && html.includes('agentsTabLabel: "Choose an agent"') &&
+  html.includes('agentsTabLabel: "Agent chunein"'));
+check("tabs: hint both languages (tap agent, only its panel opens)",
+  html.includes("Tap an agent — only its panel opens below.") &&
+  html.includes("Agent tap karein — sirf usi ka panel neeche khulega."));
+check("tabs: Talk buttons are real tabs wired to panels",
+  /role="tab" id="tab-' \+ a\.id \+ '" aria-controls="' \+ PANEL_IDS\[a\.id\]/.test(html) &&
+  /aria-selected="' \+ \(a\.id === activePanel\)/.test(html) &&
+  /tabindex="' \+ \(a\.id === activePanel \? 0 : -1\)/.test(html));
+check("tabs: three tabpanels labelled by their tabs",
+  html.includes('id="guidePanel" role="tabpanel" aria-labelledby="tab-guide"') &&
+  html.includes('id="match" role="tabpanel" aria-labelledby="tab-match"') &&
+  html.includes('id="sponsor" role="tabpanel" aria-labelledby="tab-sponsor"'));
+check("tabs: default Guide panel open, Match/Sponsor hidden in markup",
+  /id="guidePanel"[^>]*>/.test(html) && !/id="guidePanel"[^>]*hidden/.test(html) &&
+  /id="match"[^>]*hidden>/.test(html) && /id="sponsor"[^>]*hidden>/.test(html) &&
+  html.includes("[hidden]{display:none!important}"));
+check("tabs: card click and Talk button both open that panel",
+  /agent-card"\)\.forEach\(function \(card\) \{\s*card\.addEventListener\("click", function \(\) \{ openPanel\(card\.dataset\.agent, \{ scroll: true \}\); \}\);/.test(html) &&
+  /pick-agent"\)\.forEach\(function \(b\) \{\s*b\.addEventListener\("click", function \(e\) \{ e\.stopPropagation\(\); openPanel\(b\.dataset\.agent, \{ scroll: true \}\); \}\);/.test(html));
+check("tabs: keyboard arrows/Home/End with focus move (roving tabindex)",
+  html.includes('e.key === "ArrowRight"') && html.includes('e.key === "ArrowLeft"') &&
+  html.includes('e.key === "Home"') && html.includes('e.key === "End"') &&
+  /openPanel\(n\);\s*var tab = document\.getElementById\("tab-" \+ n\); if \(tab\) tab\.focus\(\);/.test(html) &&
+  /tab\.tabIndex = k === id \? 0 : -1/.test(html));
+check("tabs: mobile 3 compact cards, badges hidden, big tap targets",
+  html.includes("#agentCards{grid-template-columns:repeat(3,1fr)}") &&
+  html.includes(".agent-card button{width:100%;min-height:52px}") &&
+  /@media \(max-width:640px\)\{#agentCards\{gap:8px\}[\s\S]{0,200}\.agent-card \.badge\{display:none\}/.test(html));
+check("tabs: share link opens Match panel so result shows at once",
+  /else if \(\/\[#&\]m=\/\.test\(location\.hash\)\) \{ openPanel\("match", \{ scroll: true \}\); \}/.test(html));
+check("tabs: shot states open their panel, default Guide",
+  html.includes('else if (shot === "guide") { openPanel("guide"); }') &&
+  html.includes('openPanel("sponsor", { scroll: true }); }') &&
+  /else \{ openPanel\("guide"\); \}/.test(html));
+check("tabs: Guide routing and sponsor-check switch panels, not scroll to hidden",
+  html.includes('if (r.route === "match" || r.route === "sponsor") openPanel(r.route, { scroll: true });') &&
+  /runSponsor\(\);\s*openPanel\("sponsor", \{ scroll: true \}\);/.test(html) &&
+  html.includes('document.getElementById("startMatchLink")'));
+check("tabs: language/chat/inputs/share machinery untouched",
+  html.includes('data-lang="en"') && /localStorage\.setItem\(CHAT_KEY/.test(html) &&
+  /localStorage\.setItem\(SAVE_KEY/.test(html) && /"#m=" \+ vals \+ "&l=" \+ lang/.test(html));
+check("sponsor panel: intro + current-match status slot",
+  html.includes('id="sponsorMatchStatus"') &&
+  html.includes("Eligibility starts at 60% compatibility.") &&
+  html.includes("Eligibility 60% compatibility se shuru hoti hai."));
+check("sponsor panel: no-match message both languages (run Match first)",
+  html.includes("No match yet — run the Match Agent first") &&
+  html.includes("Abhi koi match nahi — pehle Match Agent chalayen") &&
+  /if \(!matchReady \|\| !lastTop/.test(html));
+check("sponsor panel: current top match status eligible/not, SIMULATED both languages",
+  html.includes("SIMULATED meal eligibility: YES") && html.includes("SIMULATED meal eligibility: NO") &&
+  html.includes("SIMULATED meal eligibility: HAAN") && html.includes("SIMULATED meal eligibility: NAHI") &&
+  /var p = lastTop\[0\], ok = p\.compatibilityPercent >= 60;/.test(html));
+check("sponsor panel: matchReady only from real match (submit/preset/restored/shared)",
+  /matchReady = true; runMatch\(\); saveInputs\(\);/.test(html) &&
+  (html.match(/matchReady = true; return true;/g) || []).length === 2 &&
+  /lastTop = top; renderSponsorStatus\(\);/.test(html));
+
+// Functional: run the real openPanel/setActive code against a stub DOM.
+(function () {
+  const state = html.slice(html.indexOf("var PANEL_IDS"), html.indexOf("function t()"));
+  const block = html.slice(html.indexOf("function setActive"), html.indexOf("// Chat history lives"));
+  const els = {};
+  ["guidePanel", "match", "sponsor", "tab-guide", "tab-match", "tab-sponsor"].forEach(id => {
+    els[id] = { id, hidden: id !== "guidePanel", tabIndex: -1, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; } };
+  });
+  const cards = ["guide", "match", "sponsor"].map(id => ({
+    dataset: { agent: id }, classes: new Set(),
+    classList: { toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); }, _s: new Set() }
+  }));
+  cards.forEach(c => { c.classList._s = c.classes; });
+  const scrolled = [];
+  const document = {
+    getElementById: id => els[id] || null,
+    querySelectorAll: sel => sel === ".agent-card" ? cards : []
+  };
+  const api = new Function("document", "scrollToId",
+    state + block + "\nreturn { openPanel, get active() { return activePanel; } };")
+    (document, id => scrolled.push(id));
+
+  eq("tabs fn: default active panel is guide", api.active, "guide");
+  eq("tabs fn: openPanel match returns match", api.openPanel("match", { scroll: true }), "match");
+  check("tabs fn: only Match panel visible", els.match.hidden === false &&
+    els.guidePanel.hidden === true && els.sponsor.hidden === true);
+  check("tabs fn: aria-selected + roving tabindex follow panel",
+    els["tab-match"].attrs["aria-selected"] === "true" && els["tab-match"].tabIndex === 0 &&
+    els["tab-guide"].attrs["aria-selected"] === "false" && els["tab-guide"].tabIndex === -1 &&
+    els["tab-sponsor"].tabIndex === -1);
+  check("tabs fn: active outline only on Match card",
+    cards[1].classes.has("active") && !cards[0].classes.has("active") && !cards[2].classes.has("active"));
+  check("tabs fn: scrolls to opened panel", scrolled.join(",") === "match");
+  api.openPanel("sponsor");
+  check("tabs fn: only Sponsor panel visible after switch", els.sponsor.hidden === false &&
+    els.match.hidden === true && els.guidePanel.hidden === true && api.active === "sponsor");
+  eq("tabs fn: unknown panel falls back to guide", api.openPanel("nope"), "guide");
+  check("tabs fn: fallback shows only Guide panel", els.guidePanel.hidden === false &&
+    els.match.hidden === true && els.sponsor.hidden === true);
 })();
 
 console.log("\nQA RESULT: " + passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
